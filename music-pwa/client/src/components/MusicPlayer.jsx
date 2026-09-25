@@ -13,6 +13,7 @@ import {
 
 import { useNavigate } from "react-router-dom";
 import { useMusic } from "../context/MusicContext";
+import API_URL from "../api/api";
 
 function MusicPlayer() {
     const navigate = useNavigate();
@@ -34,7 +35,7 @@ function MusicPlayer() {
         toggleRepeat,
     } = useMusic();
 
-    const API_URL = "http://localhost:5000";
+    
 
     // ===============================
     // FORMAT TIME

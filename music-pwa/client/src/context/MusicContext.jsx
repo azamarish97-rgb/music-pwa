@@ -7,10 +7,11 @@ import {
 } from "react";
 
 import { useAuth } from "./AuthContext";
+import API_URL from "../api/api";
 
 const MusicContext = createContext(null);
 
-const API_URL = "http://localhost:5000";
+
 
 function MusicProvider({ children }) {
     const audioRef = useRef(null);

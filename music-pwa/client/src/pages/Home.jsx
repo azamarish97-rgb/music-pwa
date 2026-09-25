@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import API_URL from "../api/api";
 
 import {
     Flame,
@@ -20,7 +21,7 @@ function Home() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
-    const API_URL = "http://localhost:5000";
+  
 
     // ===============================
     // IMAGE URL

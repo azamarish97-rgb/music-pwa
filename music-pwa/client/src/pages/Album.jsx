@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import API_URL from "../api/api";
 import {
     ArrowLeft,
     Play,
@@ -24,7 +25,7 @@ function Album() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
-    const API_URL = "http://localhost:5000";
+  
 
     useEffect(() => {
         const fetchAlbum = async () => {

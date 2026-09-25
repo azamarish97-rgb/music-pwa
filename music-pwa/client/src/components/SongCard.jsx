@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+
 import {
     Play,
     Pause,
@@ -15,6 +16,7 @@ import { useNavigate } from "react-router-dom";
 import { useMusic } from "../context/MusicContext";
 
 import { useAuth } from "../context/AuthContext";
+import API_URL from "../api/api";
 
 function SongCard({ song }) {
     const navigate = useNavigate();
@@ -42,7 +44,7 @@ function SongCard({ song }) {
     const [playlistLoading, setPlaylistLoading] =
         useState(false);
 
-    const API_URL = "http://localhost:5000";
+    
 
     // ==========================================
     // IMAGE URL
