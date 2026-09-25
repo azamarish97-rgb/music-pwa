@@ -25,7 +25,7 @@ function MySongs() {
     const fetchMySongs = async () => {
         try {
             const response = await fetch(
-                "http://localhost:5000/api/user/my-songs",
+                "https://music-pwa-production.up.railway.app/api/user/my-songs",
                 {
                     headers: {
                         Authorization: `Bearer ${token}`,
@@ -75,7 +75,7 @@ function MySongs() {
 
         try {
             const response = await fetch(
-                `http://localhost:5000/api/songs/${songId}`,
+                `https://music-pwa-production.up.railway.app/api/songs/${songId}`,
                 {
                     method: "DELETE",
 
@@ -207,7 +207,7 @@ function MySongs() {
                                                     "http"
                                                 )
                                                     ? song.coverUrl
-                                                    : `http://localhost:5000${song.coverUrl}`
+                                                    : `https://music-pwa-production.up.railway.app${song.coverUrl}`
                                             }
                                             alt={song.title}
                                             className="h-full w-full object-cover"

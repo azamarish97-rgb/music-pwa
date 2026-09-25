@@ -115,7 +115,7 @@ function Upload() {
         try {
             const response =
                 await fetch(
-                    "http://localhost:5000/api/songs/upload",
+                    "https://music-pwa-production.up.railway.app/api/songs/upload",
                     {
                         method: "POST",
 

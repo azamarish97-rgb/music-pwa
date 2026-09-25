@@ -48,7 +48,7 @@ function AdminDashboard() {
                 songsResponse,
             ] = await Promise.all([
                 fetch(
-                    "http://localhost:5000/api/admin/users",
+                    "https://music-pwa-production.up.railway.app/api/admin/users",
                     {
                         headers: {
                             Authorization: `Bearer ${token}`,
@@ -57,7 +57,7 @@ function AdminDashboard() {
                 ),
 
                 fetch(
-                    "http://localhost:5000/api/admin/songs",
+                    "https://music-pwa-production.up.railway.app/api/admin/songs",
                     {
                         headers: {
                             Authorization: `Bearer ${token}`,

@@ -35,7 +35,7 @@ function ResetPassword() {
         useState("");
 
     const API_URL =
-        "http://localhost:5000";
+        "https://music-pwa-production.up.railway.app";
 
     const handleSubmit = async (
         event

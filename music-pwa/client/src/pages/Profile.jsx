@@ -60,7 +60,7 @@ function Profile() {
             setError("");
 
             const response = await fetch(
-                "http://localhost:5000/api/user/profile",
+                "https://music-pwa-production.up.railway.app/api/user/profile",
                 {
                     headers: {
                         Authorization: `Bearer ${token}`,
@@ -118,7 +118,7 @@ function Profile() {
             return imageUrl;
         }
 
-        return `http://localhost:5000${imageUrl}`;
+        return `https://music-pwa-production.up.railway.app${imageUrl}`;
     };
 
     const handleImageChange = (
@@ -201,7 +201,7 @@ function Profile() {
             }
 
             const response = await fetch(
-                "http://localhost:5000/api/user/profile",
+                "https://music-pwa-production.up.railway.app/api/user/profile",
                 {
                     method: "PUT",
                     headers: {

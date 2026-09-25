@@ -30,7 +30,7 @@ function Suggestions() {
             setLoadingSuggestions(true);
 
             const response = await fetch(
-                "http://localhost:5000/api/suggestions"
+                "https://music-pwa-production.up.railway.app/api/suggestions"
             );
 
             const data =
@@ -73,7 +73,7 @@ function Suggestions() {
             setError("");
 
             const response = await fetch(
-                "http://localhost:5000/api/suggestions",
+                "https://music-pwa-production.up.railway.app/api/suggestions",
                 {
                     method: "POST",
                     headers: {
@@ -175,7 +175,7 @@ function Suggestions() {
             }
 
             const response = await fetch(
-                `http://localhost:5000/api/suggestions/${suggestion._id}`,
+                `https://music-pwa-production.up.railway.app/api/suggestions/${suggestion._id}`,
                 {
                     method: "DELETE",
                     headers: {

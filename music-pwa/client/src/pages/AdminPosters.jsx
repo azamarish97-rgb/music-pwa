@@ -52,7 +52,7 @@ function AdminPosters() {
             setError("");
 
             const response = await fetch(
-                "http://localhost:5000/api/admin/posters/all",
+                "https://music-pwa-production.up.railway.app/api/admin/posters/all",
                 {
                     headers: {
                         Authorization: `Bearer ${token}`,
@@ -162,7 +162,7 @@ function AdminPosters() {
             );
 
             const response = await fetch(
-                "http://localhost:5000/api/admin/posters",
+                "https://music-pwa-production.up.railway.app/api/admin/posters",
                 {
                     method: "POST",
                     headers: {
@@ -214,7 +214,7 @@ function AdminPosters() {
     ) => {
         try {
             const response = await fetch(
-                `http://localhost:5000/api/admin/posters/${poster._id}`,
+                `https://music-pwa-production.up.railway.app/api/admin/posters/${poster._id}`,
                 {
                     method: "PUT",
                     headers: {
@@ -276,7 +276,7 @@ function AdminPosters() {
 
         try {
             const response = await fetch(
-                `http://localhost:5000/api/admin/posters/${posterId}`,
+                `https://music-pwa-production.up.railway.app/api/admin/posters/${posterId}`,
                 {
                     method: "DELETE",
                     headers: {
@@ -512,7 +512,7 @@ function AdminPosters() {
                                                     "http"
                                                 )
                                                     ? poster.imageUrl
-                                                    : `http://localhost:5000${poster.imageUrl}`
+                                                    : `https://music-pwa-production.up.railway.app${poster.imageUrl}`
                                             }
                                             alt={
                                                 poster.title ||

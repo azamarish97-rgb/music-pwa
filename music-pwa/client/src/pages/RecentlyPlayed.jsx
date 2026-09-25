@@ -32,7 +32,7 @@ function RecentlyPlayed() {
             try {
                 const response =
                     await fetch(
-                        "http://localhost:5000/api/songs/recently-played",
+                        "https://music-pwa-production.up.railway.app/api/songs/recently-played",
                         {
                             headers: {
                                 Authorization: `Bearer ${token}`,
@@ -175,7 +175,7 @@ function RecentlyPlayed() {
                                                 "http"
                                             )
                                                 ? song.coverUrl
-                                                : `http://localhost:5000${song.coverUrl}`
+                                                : `https://music-pwa-production.up.railway.app${song.coverUrl}`
                                         }
                                         alt={
                                             song.title

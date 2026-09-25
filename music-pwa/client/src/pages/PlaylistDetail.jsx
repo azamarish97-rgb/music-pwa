@@ -51,7 +51,7 @@ function PlaylistDetail() {
 
             const response =
                 await fetch(
-                    `http://localhost:5000/api/playlists/${playlistId}`,
+                    `https://music-pwa-production.up.railway.app/api/playlists/${playlistId}`,
                     {
                         headers: {
                             Authorization:
@@ -116,7 +116,7 @@ function PlaylistDetail() {
 
             const response =
                 await fetch(
-                    `http://localhost:5000/api/playlists/${playlistId}/songs/${songId}`,
+                    `https://music-pwa-production.up.railway.app/api/playlists/${playlistId}/songs/${songId}`,
                     {
                         method: "DELETE",
 
@@ -346,7 +346,7 @@ function PlaylistDetail() {
                                                     "http"
                                                 )
                                                     ? song.coverUrl
-                                                    : `http://localhost:5000${song.coverUrl}`
+                                                    : `https://music-pwa-production.up.railway.app${song.coverUrl}`
                                             }
                                             alt={
                                                 song.title

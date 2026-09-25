@@ -44,7 +44,7 @@ function AdminUsers() {
             setError("");
 
             const response = await fetch(
-                "http://localhost:5000/api/admin/users",
+                "https://music-pwa-production.up.railway.app/api/admin/users",
                 {
                     headers: {
                         Authorization: `Bearer ${token}`,
@@ -115,7 +115,7 @@ function AdminUsers() {
             setDeletingUser(userId);
 
             const response = await fetch(
-                `http://localhost:5000/api/admin/users/${userId}`,
+                `https://music-pwa-production.up.railway.app/api/admin/users/${userId}`,
                 {
                     method: "DELETE",
                     headers: {
@@ -323,7 +323,7 @@ function AdminUsers() {
                                                                         "http"
                                                                     )
                                                                         ? item.profilePicture
-                                                                        : `http://localhost:5000${item.profilePicture}`
+                                                                        : `https://music-pwa-production.up.railway.app${item.profilePicture}`
                                                                 }
                                                                 alt={
                                                                     item.username

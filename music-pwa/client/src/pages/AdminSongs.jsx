@@ -52,7 +52,7 @@ function AdminSongs() {
             setError("");
 
             const response = await fetch(
-                "http://localhost:5000/api/admin/songs",
+                "https://music-pwa-production.up.railway.app/api/admin/songs",
                 {
                     headers: {
                         Authorization: `Bearer ${token}`,
@@ -97,7 +97,7 @@ function AdminSongs() {
             );
 
             const response = await fetch(
-                `http://localhost:5000/api/admin/songs/${songId}/status`,
+                `https://music-pwa-production.up.railway.app/api/admin/songs/${songId}/status`,
                 {
                     method: "PUT",
                     headers: {
@@ -170,7 +170,7 @@ function AdminSongs() {
             );
 
             const response = await fetch(
-                `http://localhost:5000/api/songs/admin/${songId}`,
+                `https://music-pwa-production.up.railway.app/api/songs/admin/${songId}`,
                 {
                     method: "DELETE",
                     headers: {
@@ -255,7 +255,7 @@ function AdminSongs() {
             return coverUrl;
         }
 
-        return `http://localhost:5000${coverUrl}`;
+        return `https://music-pwa-production.up.railway.app${coverUrl}`;
     };
 
     if (user?.role !== "admin") {

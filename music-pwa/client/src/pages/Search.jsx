@@ -22,7 +22,7 @@ function Search() {
 
         try {
             const response = await fetch(
-                `http://localhost:5000/api/songs/search?q=${encodeURIComponent(
+                `https://music-pwa-production.up.railway.app/api/songs/search?q=${encodeURIComponent(
                     searchText
                 )}`
             );

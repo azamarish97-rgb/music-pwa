@@ -20,7 +20,7 @@ function Genre() {
                 setError("");
 
                 const response = await fetch(
-                    `http://localhost:5000/api/songs/genre/${encodeURIComponent(
+                    `https://music-pwa-production.up.railway.app/api/songs/genre/${encodeURIComponent(
                         genreName
                     )}`
                 );
@@ -168,7 +168,7 @@ function Genre() {
                                         <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-zinc-800">
                                             {song.coverUrl ? (
                                                 <img
-                                                    src={`http://localhost:5000${song.coverUrl}`}
+                                                    src={`https://music-pwa-production.up.railway.app${song.coverUrl}`}
                                                     alt={
                                                         song.title
                                                     }
