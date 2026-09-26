@@ -5,304 +5,168 @@ import {
     useRef,
     useState,
 } from "react";
-
-import { useAuth } from "./AuthContext";
 import API_URL from "../api/api";
+import { useAuth } from "./AuthContext";
 
-const MusicContext = createContext(null);
+const MusicContext = createContext();
 
+export function MusicProvider({ children }) {
+    const { user } = useAuth();
 
+    const [currentSong, setCurrentSong] = useState(null);
+    const [isPlaying, setIsPlaying] = useState(false);
+    const [currentTime, setCurrentTime] = useState(0);
+    const [duration, setDuration] = useState(0);
 
-function MusicProvider({ children }) {
+    const [queue, setQueue] = useState([]);
+    const [currentIndex, setCurrentIndex] = useState(-1);
+
+    const [repeatMode, setRepeatMode] = useState("off");
+    const [shuffle, setShuffle] = useState(false);
+
     const audioRef = useRef(null);
 
-    const [currentSong, setCurrentSong] =
-        useState(null);
+    // Refs are used so audio events always get latest values
+    const queueRef = useRef([]);
+    const currentIndexRef = useRef(-1);
+    const currentSongRef = useRef(null);
+    const repeatModeRef = useRef("off");
+    const shuffleRef = useRef(false);
 
-    const [isPlaying, setIsPlaying] =
-        useState(false);
-
-    const [currentTime, setCurrentTime] =
-        useState(0);
-
-    const [duration, setDuration] =
-        useState(0);
-
-    const [queue, setQueue] =
-        useState([]);
-
-    const [currentIndex, setCurrentIndex] =
-        useState(-1);
-
-    const [repeatMode, setRepeatMode] =
-        useState("off");
-
-    const [shuffle, setShuffle] =
-        useState(false);
-
-    const { token } = useAuth();
-
-    // ===============================
-    // LOAD QUEUE
-    // ===============================
+    // --------------------------------------------------
+    // Keep refs synced with state
+    // --------------------------------------------------
 
     useEffect(() => {
-        const loadQueue = async () => {
-            if (!token) {
-                setQueue([]);
-                setCurrentIndex(-1);
-                setRepeatMode("off");
-                setShuffle(false);
-                return;
-            }
+        queueRef.current = queue;
+    }, [queue]);
 
-            try {
-                const response = await fetch(
-                    `${API_URL}/api/queue`,
-                    {
-                        headers: {
-                            Authorization:
-                                `Bearer ${token}`,
-                        },
-                    }
-                );
+    useEffect(() => {
+        currentIndexRef.current = currentIndex;
+    }, [currentIndex]);
 
-                const data =
-                    await response.json();
+    useEffect(() => {
+        currentSongRef.current = currentSong;
+    }, [currentSong]);
 
-                if (!response.ok) {
-                    throw new Error(
-                        data.message ||
-                        "Failed to load queue"
-                    );
-                }
+    useEffect(() => {
+        repeatModeRef.current = repeatMode;
+    }, [repeatMode]);
 
-                const songs =
-                    data.songs || [];
+    useEffect(() => {
+        shuffleRef.current = shuffle;
+    }, [shuffle]);
 
-                setQueue(songs);
+    // --------------------------------------------------
+    // Get token
+    // --------------------------------------------------
 
-                setCurrentIndex(
-                    data.currentIndex ?? -1
-                );
+    const getToken = () => {
+        return localStorage.getItem("token");
+    };
 
-                setRepeatMode(
-                    data.repeatMode || "off"
-                );
-
-                setShuffle(
-                    Boolean(data.shuffle)
-                );
-            } catch (error) {
-                console.error(
-                    "Queue load error:",
-                    error
-                );
-            }
-        };
-
-        loadQueue();
-    }, [token]);
-
-    // ===============================
-    // SAVE QUEUE
-    // ===============================
+    // --------------------------------------------------
+    // Save queue to backend
+    // --------------------------------------------------
 
     const saveQueue = async (
         songs,
         index,
-        repeat = repeatMode,
-        shuffleValue = shuffle
+        repeat = repeatModeRef.current,
+        shuffleValue = shuffleRef.current
     ) => {
-        if (!token) {
-            return;
-        }
+        const token = getToken();
+
+        if (!token) return;
 
         try {
-            await fetch(
-                `${API_URL}/api/queue`,
-                {
-                    method: "PUT",
-
-                    headers: {
-                        "Content-Type":
-                            "application/json",
-
-                        Authorization:
-                            `Bearer ${token}`,
-                    },
-
-                    body: JSON.stringify({
-                        songs: songs.map(
-                            (song) =>
-                                song._id
-                        ),
-
-                        currentIndex:
-                            index,
-
-                        repeatMode:
-                            repeat,
-
-                        shuffle:
-                            shuffleValue,
-                    }),
-                }
-            );
+            await fetch(`${API_URL}/api/queue`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                    songs,
+                    currentIndex: index,
+                    repeatMode: repeat,
+                    shuffle: shuffleValue,
+                }),
+            });
         } catch (error) {
-            console.error(
-                "Queue save error:",
-                error
-            );
+            console.error("Save queue error:", error);
         }
     };
 
-    // ===============================
-    // ADD TO QUEUE
-    // ===============================
+    // --------------------------------------------------
+    // Load saved queue
+    // --------------------------------------------------
 
-    const addToQueue = async (song) => {
-        if (!token || !song?._id) {
-            return;
-        }
+    useEffect(() => {
+        const loadQueue = async () => {
+            const token = getToken();
 
-        const alreadyExists =
-            queue.some(
-                (item) =>
-                    item._id ===
-                    song._id
-            );
+            if (!token) return;
 
-        if (alreadyExists) {
-            return;
-        }
-
-        const newQueue = [
-            ...queue,
-            song,
-        ];
-
-        setQueue(newQueue);
-
-        let newIndex =
-            currentIndex;
-
-        if (currentIndex === -1) {
-            newIndex = 0;
-            setCurrentIndex(0);
-        }
-
-        await saveQueue(
-            newQueue,
-            newIndex
-        );
-    };
-
-    // ===============================
-    // REMOVE FROM QUEUE
-    // ===============================
-
-    const removeFromQueue = async (
-        songId
-    ) => {
-        const index =
-            queue.findIndex(
-                (song) =>
-                    song._id === songId
-            );
-
-        if (index === -1) {
-            return;
-        }
-
-        const newQueue =
-            queue.filter(
-                (song) =>
-                    song._id !== songId
-            );
-
-        let newIndex =
-            currentIndex;
-
-        if (index < currentIndex) {
-            newIndex =
-                currentIndex - 1;
-        } else if (
-            index === currentIndex
-        ) {
-            newIndex =
-                Math.min(
-                    currentIndex,
-                    newQueue.length - 1
-                );
-        }
-
-        if (newQueue.length === 0) {
-            newIndex = -1;
-        }
-
-        setQueue(newQueue);
-        setCurrentIndex(newIndex);
-
-        await saveQueue(
-            newQueue,
-            newIndex
-        );
-    };
-
-    // ===============================
-    // CLEAR QUEUE
-    // ===============================
-
-    const clearQueue = async () => {
-        setQueue([]);
-        setCurrentIndex(-1);
-
-        if (!token) {
-            return;
-        }
-
-        try {
-            await fetch(
-                `${API_URL}/api/queue`,
-                {
-                    method: "DELETE",
-
+            try {
+                const response = await fetch(`${API_URL}/api/queue`, {
                     headers: {
-                        Authorization:
-                            `Bearer ${token}`,
+                        Authorization: `Bearer ${token}`,
                     },
-                }
-            );
-        } catch (error) {
-            console.error(
-                "Clear queue error:",
-                error
-            );
-        }
-    };
+                });
 
-    // ===============================
-    // AUDIO SETUP
-    // ===============================
+                if (!response.ok) return;
+
+                const data = await response.json();
+
+                if (Array.isArray(data?.songs)) {
+                    const savedSongs = data.songs;
+                    const savedIndex =
+                        typeof data.currentIndex === "number"
+                            ? data.currentIndex
+                            : -1;
+
+                    setQueue(savedSongs);
+                    queueRef.current = savedSongs;
+
+                    setCurrentIndex(savedIndex);
+                    currentIndexRef.current = savedIndex;
+
+                    if (data.repeatMode) {
+                        setRepeatMode(data.repeatMode);
+                        repeatModeRef.current = data.repeatMode;
+                    }
+
+                    if (typeof data.shuffle === "boolean") {
+                        setShuffle(data.shuffle);
+                        shuffleRef.current = data.shuffle;
+                    }
+                }
+            } catch (error) {
+                console.error("Load queue error:", error);
+            }
+        };
+
+        loadQueue();
+    }, [user]);
+
+    // --------------------------------------------------
+    // Audio setup
+    // --------------------------------------------------
 
     useEffect(() => {
         const audio = new Audio();
 
-        audio.volume = 0.8;
-
         audioRef.current = audio;
 
+        audio.preload = "metadata";
+
         const handleTimeUpdate = () => {
-            setCurrentTime(
-                audio.currentTime
-            );
+            setCurrentTime(audio.currentTime);
         };
 
         const handleLoadedMetadata = () => {
-            setDuration(
-                audio.duration || 0
-            );
+            setDuration(audio.duration || 0);
         };
 
         const handlePlay = () => {
@@ -313,41 +177,111 @@ function MusicProvider({ children }) {
             setIsPlaying(false);
         };
 
-        const handleEnded = () => {
-            setCurrentTime(0);
+        const handleEnded = async () => {
+            const currentQueue = queueRef.current;
+            const currentIdx = currentIndexRef.current;
+            const current = currentSongRef.current;
 
-            if (queue.length === 0) {
-                setIsPlaying(false);
+            if (!current) return;
+
+            // ------------------------------------------
+            // Repeat One
+            // ------------------------------------------
+
+            if (repeatModeRef.current === "one") {
+                audio.currentTime = 0;
+
+                try {
+                    await audio.play();
+                } catch (error) {
+                    console.error("Repeat play error:", error);
+                }
+
                 return;
             }
 
-            nextSong();
+            // ------------------------------------------
+            // No queue
+            // Repeat current song
+            // ------------------------------------------
+
+            if (!currentQueue || currentQueue.length === 0) {
+                audio.currentTime = 0;
+
+                try {
+                    await audio.play();
+                } catch (error) {
+                    console.error("Replay error:", error);
+                }
+
+                return;
+            }
+
+            // ------------------------------------------
+            // Shuffle
+            // ------------------------------------------
+
+            if (shuffleRef.current && currentQueue.length > 1) {
+                let randomIndex = Math.floor(
+                    Math.random() * currentQueue.length
+                );
+
+                // Avoid selecting same song
+                while (
+                    randomIndex === currentIdx &&
+                    currentQueue.length > 1
+                ) {
+                    randomIndex = Math.floor(
+                        Math.random() * currentQueue.length
+                    );
+                }
+
+                const nextSong = currentQueue[randomIndex];
+
+                setCurrentIndex(randomIndex);
+                currentIndexRef.current = randomIndex;
+
+                await playSong(nextSong);
+
+                return;
+            }
+
+            // ------------------------------------------
+            // Normal next song
+            // ------------------------------------------
+
+            const nextIndex = currentIdx + 1;
+
+            if (nextIndex < currentQueue.length) {
+                const nextSong = currentQueue[nextIndex];
+
+                setCurrentIndex(nextIndex);
+                currentIndexRef.current = nextIndex;
+
+                await playSong(nextSong);
+
+                return;
+            }
+
+            // ------------------------------------------
+            // Last song
+            // Repeat current song
+            // ------------------------------------------
+
+            audio.currentTime = 0;
+
+            try {
+                await audio.play();
+            } catch (error) {
+                console.error("Last song replay error:", error);
+            }
         };
 
-        audio.addEventListener(
-            "timeupdate",
-            handleTimeUpdate
-        );
-
-        audio.addEventListener(
-            "loadedmetadata",
-            handleLoadedMetadata
-        );
-
-        audio.addEventListener(
-            "play",
-            handlePlay
-        );
-
-        audio.addEventListener(
-            "pause",
-            handlePause
-        );
-
-        audio.addEventListener(
-            "ended",
-            handleEnded
-        );
+        audio.addEventListener("timeupdate", handleTimeUpdate);
+        audio.addEventListener("loadedmetadata", handleLoadedMetadata);
+        audio.addEventListener("play", handlePlay);
+        audio.addEventListener("pause", handlePause);
+        audio.addEventListener("ended", handleEnded);
 
         return () => {
             audio.pause();
@@ -362,510 +296,530 @@ function MusicProvider({ children }) {
                 handleLoadedMetadata
             );
 
-            audio.removeEventListener(
-                "play",
-                handlePlay
-            );
-
-            audio.removeEventListener(
-                "pause",
-                handlePause
-            );
-
-            audio.removeEventListener(
-                "ended",
-                handleEnded
-            );
+            audio.removeEventListener("play", handlePlay);
+            audio.removeEventListener("pause", handlePause);
+            audio.removeEventListener("ended", handleEnded);
 
             audioRef.current = null;
         };
     }, []);
 
-    // ===============================
-    // PLAY SONG
-    // ===============================
+    // --------------------------------------------------
+    // Play song
+    // --------------------------------------------------
 
     const playSong = async (song) => {
-        if (!audioRef.current || !song) {
-            return;
-        }
+        if (!song) return;
 
         const audio = audioRef.current;
 
-        const isSameSong =
-            currentSong?._id === song?._id;
+        if (!audio) return;
 
-      
-
-      
-
-        // ===============================
-        // SAME SONG = TOGGLE PLAY / PAUSE
-        // ===============================
-
-        if (isSameSong) {
+        // Same song -> toggle play/pause
+        if (
+            currentSongRef.current &&
+            currentSongRef.current._id === song._id
+        ) {
             if (audio.paused) {
                 try {
                     await audio.play();
-                    setIsPlaying(true);
                 } catch (error) {
-                    console.error(
-                        "Audio play error:",
-                        error
-                    );
+                    console.error("Play error:", error);
                 }
             } else {
                 audio.pause();
-                setIsPlaying(false);
             }
 
             return;
         }
-
-        // ===============================
-        // NEW SONG
-        // ===============================
-
-        const audioUrl =
-            song.audioUrl.startsWith("http")
-                ? song.audioUrl
-                : `${API_URL}${song.audioUrl}`;
-
-        console.log(
-            "AUDIO URL:",
-            audioUrl
-        );
-
-        audio.src = audioUrl;
-
-        setCurrentSong(song);
-        setCurrentTime(0);
-        setDuration(0);
-
-        // ===============================
-        // QUEUE INDEX
-        // ===============================
-
-        const index =
-            queue.findIndex(
-                (item) =>
-                    item._id === song._id
-            );
-
-        if (index !== -1) {
-            setCurrentIndex(index);
-
-            await saveQueue(
-                queue,
-                index
-            );
-        }
-
-        // ===============================
-        // PLAY COUNT
-        // ===============================
-
-        fetch(
-            `${API_URL}/api/songs/${song._id}/play`,
-            {
-                method: "POST",
-            }
-        ).catch((error) => {
-            console.error(
-                "Play count error:",
-                error
-            );
-        });
-
-        // ===============================
-        // RECENTLY PLAYED
-        // ===============================
-
-        if (token) {
-            fetch(
-                `${API_URL}/api/songs/${song._id}/recently-played`,
-                {
-                    method: "POST",
-                    headers: {
-                        Authorization:
-                            `Bearer ${token}`,
-                    },
-                }
-            ).catch((error) => {
-                console.error(
-                    "Recently played error:",
-                    error
-                );
-            });
-        }
-
-        // ===============================
-        // PLAY
-        // ===============================
 
         try {
-            await audio.play();
-            setIsPlaying(true);
-        } catch (error) {
-            console.error(
-                "Audio play error:",
-                error
+            // ------------------------------------------------
+            // Get song URL
+            // ------------------------------------------------
+
+            const songUrl =
+                song.audioUrl ||
+                song.audio ||
+                song.audioFile ||
+                song.url;
+
+            if (!songUrl) {
+                console.error("Audio URL not found:", song);
+                return;
+            }
+
+            // ------------------------------------------------
+            // Stop previous audio
+            // ------------------------------------------------
+
+            audio.pause();
+
+            // ------------------------------------------------
+            // Set new audio
+            // ------------------------------------------------
+
+            audio.src = songUrl;
+            audio.currentTime = 0;
+
+            setCurrentSong(song);
+            currentSongRef.current = song;
+
+            setCurrentTime(0);
+            setDuration(0);
+
+            // ------------------------------------------------
+            // Find song in current queue
+            // IMPORTANT: use queueRef, not old queue state
+            // ------------------------------------------------
+
+            const currentQueue = queueRef.current;
+
+            const index = currentQueue.findIndex(
+                (item) => item?._id === song?._id
             );
-        }
-    };
 
-  
-    // ===============================
-    // PAUSE
-    // ===============================
+            if (index !== -1) {
+                setCurrentIndex(index);
+                currentIndexRef.current = index;
 
-    const pauseSong = () => {
-        if (!audioRef.current) {
-            return;
-        }
-
-        audioRef.current.pause();
-
-        setIsPlaying(false);
-    };
-
-    // ===============================
-    // TOGGLE PLAY
-    // ===============================
-
-    // ===============================
-    // TOGGLE PLAY
-    // ===============================
-
-    const togglePlay = async () => {
-        if (
-            !audioRef.current ||
-            !currentSong
-        ) {
-            return;
-        }
-
-        const audio = audioRef.current;
-
-        if (audio.paused) {
-            try {
-                await audio.play();
-                setIsPlaying(true);
-            } catch (error) {
-                console.error(
-                    "Audio play error:",
-                    error
+                await saveQueue(
+                    currentQueue,
+                    index,
+                    repeatModeRef.current,
+                    shuffleRef.current
                 );
             }
-        } else {
-            audio.pause();
-            setIsPlaying(false);
+
+            // ------------------------------------------------
+            // Play count
+            // ------------------------------------------------
+
+            const token = getToken();
+
+            if (token) {
+                try {
+                    await fetch(
+                        `${API_URL}/api/songs/${song._id}/play`,
+                        {
+                            method: "POST",
+                            headers: {
+                                Authorization: `Bearer ${token}`,
+                            },
+                        }
+                    );
+                } catch (error) {
+                    console.error(
+                        "Play count error:",
+                        error
+                    );
+                }
+            }
+
+            // ------------------------------------------------
+            // Recently played
+            // ------------------------------------------------
+
+            if (token) {
+                try {
+                    await fetch(
+                        `${API_URL}/api/recently-played`,
+                        {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json",
+                                Authorization: `Bearer ${token}`,
+                            },
+                            body: JSON.stringify({
+                                songId: song._id,
+                            }),
+                        }
+                    );
+                } catch (error) {
+                    console.error(
+                        "Recently played error:",
+                        error
+                    );
+                }
+            }
+
+            // ------------------------------------------------
+            // Play
+            // ------------------------------------------------
+
+            await audio.play();
+        } catch (error) {
+            console.error("Play song error:", error);
         }
     };
 
-    // ===============================
-    // SEEK
-    // ===============================
+    // --------------------------------------------------
+    // PLAY ENTIRE PLAYLIST
+    // --------------------------------------------------
 
-    const seek = (time) => {
-        if (!audioRef.current) {
+    const playPlaylist = async (songs, startIndex = 0) => {
+        if (!Array.isArray(songs) || songs.length === 0) {
             return;
         }
 
-        audioRef.current.currentTime =
-            time;
+        const safeIndex = Math.max(
+            0,
+            Math.min(startIndex, songs.length - 1)
+        );
 
+        const selectedSong = songs[safeIndex];
+
+        if (!selectedSong) return;
+
+        // IMPORTANT:
+        // Update state AND refs immediately.
+        // playSong uses queueRef.
+        setQueue(songs);
+        queueRef.current = songs;
+
+        setCurrentIndex(safeIndex);
+        currentIndexRef.current = safeIndex;
+
+        // Save complete playlist
+        await saveQueue(
+            songs,
+            safeIndex,
+            repeatModeRef.current,
+            shuffleRef.current
+        );
+
+        // Play selected song
+        await playSong(selectedSong);
+    };
+
+    // --------------------------------------------------
+    // Pause
+    // --------------------------------------------------
+
+    const pauseSong = () => {
+        const audio = audioRef.current;
+
+        if (!audio) return;
+
+        audio.pause();
+    };
+
+    // --------------------------------------------------
+    // Toggle play
+    // --------------------------------------------------
+
+    const togglePlay = async () => {
+        const audio = audioRef.current;
+
+        if (!audio || !currentSongRef.current) return;
+
+        try {
+            if (audio.paused) {
+                await audio.play();
+            } else {
+                audio.pause();
+            }
+        } catch (error) {
+            console.error("Toggle play error:", error);
+        }
+    };
+
+    // --------------------------------------------------
+    // Seek
+    // --------------------------------------------------
+
+    const seek = (time) => {
+        const audio = audioRef.current;
+
+        if (!audio) return;
+
+        audio.currentTime = time;
         setCurrentTime(time);
     };
 
-    // ===============================
-    // PREVIOUS SONG
-    // ===============================
+    // --------------------------------------------------
+    // Previous song
+    // --------------------------------------------------
 
     const previousSong = async () => {
-        if (queue.length === 0) {
-            return;
-        }
+        const currentQueue = queueRef.current;
+        const currentIdx = currentIndexRef.current;
 
+        if (!currentQueue.length) return;
+
+        // If current song played more than 3 sec,
+        // restart current song.
         if (
             audioRef.current &&
-            audioRef.current.currentTime >
-            3
+            audioRef.current.currentTime > 3
         ) {
-            audioRef.current.currentTime =
-                0;
-
-            setCurrentTime(0);
-
+            audioRef.current.currentTime = 0;
             return;
         }
 
-        let newIndex;
+        let previousIndex = currentIdx - 1;
 
-        if (
-            shuffle &&
-            queue.length > 1
-        ) {
-            const availableIndexes =
-                queue
-                    .map(
-                        (_, index) =>
-                            index
-                    )
-                    .filter(
-                        (index) =>
-                            index !==
-                            currentIndex
-                    );
-
-            const randomPosition =
-                Math.floor(
-                    Math.random() *
-                    availableIndexes.length
-                );
-
-            newIndex =
-                availableIndexes[
-                randomPosition
-                ];
-        } else {
-            if (currentIndex <= 0) {
-                if (
-                    repeatMode ===
-                    "all"
-                ) {
-                    newIndex =
-                        queue.length - 1;
-                } else {
-                    newIndex = 0;
-                }
-            } else {
-                newIndex =
-                    currentIndex - 1;
-            }
+        // If first song, go to last song
+        if (previousIndex < 0) {
+            previousIndex = currentQueue.length - 1;
         }
 
-        const song =
-            queue[newIndex];
+        const previous = currentQueue[previousIndex];
 
-        setCurrentIndex(
-            newIndex
-        );
+        if (!previous) return;
 
-        await saveQueue(
-            queue,
-            newIndex,
-            repeatMode,
-            shuffle
-        );
+        setCurrentIndex(previousIndex);
+        currentIndexRef.current = previousIndex;
 
-        await playSong(song);
+        await playSong(previous);
     };
 
-    // ===============================
-    // NEXT SONG
-    // ===============================
+    // --------------------------------------------------
+    // Next song
+    // --------------------------------------------------
 
     const nextSong = async () => {
-        if (queue.length === 0) {
-            return;
-        }
+        const currentQueue = queueRef.current;
+        const currentIdx = currentIndexRef.current;
 
-        // ===============================
-        // REPEAT ONE
-        // ===============================
-
-        if (repeatMode === "one") {
-            if (currentSong) {
-                const audio =
-                    audioRef.current;
-
-                if (audio) {
-                    audio.currentTime = 0;
-                }
-
-                await playSong(
-                    currentSong
-                );
+        if (!currentQueue.length) {
+            if (currentSongRef.current) {
+                await playSong(currentSongRef.current);
             }
 
             return;
         }
 
-        let newIndex;
+        // Shuffle
+        if (shuffleRef.current && currentQueue.length > 1) {
+            let randomIndex = Math.floor(
+                Math.random() * currentQueue.length
+            );
 
-        // ===============================
-        // SHUFFLE
-        // ===============================
-
-        if (
-            shuffle &&
-            queue.length > 1
-        ) {
-            const availableIndexes =
-                queue
-                    .map(
-                        (_, index) =>
-                            index
-                    )
-                    .filter(
-                        (index) =>
-                            index !==
-                            currentIndex
-                    );
-
-            const randomPosition =
-                Math.floor(
-                    Math.random() *
-                    availableIndexes.length
-                );
-
-            newIndex =
-                availableIndexes[
-                randomPosition
-                ];
-        } else {
-            // ===============================
-            // NORMAL NEXT
-            // ===============================
-
-            if (
-                currentIndex === -1 ||
-                currentIndex >=
-                queue.length - 1
+            while (
+                randomIndex === currentIdx &&
+                currentQueue.length > 1
             ) {
-                if (
-                    repeatMode ===
-                    "all"
-                ) {
-                    newIndex = 0;
-                } else {
-                    setIsPlaying(false);
-                    return;
-                }
-            } else {
-                newIndex =
-                    currentIndex + 1;
+                randomIndex = Math.floor(
+                    Math.random() * currentQueue.length
+                );
             }
+
+            const nextSongItem = currentQueue[randomIndex];
+
+            setCurrentIndex(randomIndex);
+            currentIndexRef.current = randomIndex;
+
+            await playSong(nextSongItem);
+
+            return;
         }
 
-        const song =
-            queue[newIndex];
+        const nextIndex = currentIdx + 1;
 
-        setCurrentIndex(
-            newIndex
-        );
+        // Normal next
+        if (nextIndex < currentQueue.length) {
+            const nextSongItem = currentQueue[nextIndex];
 
-        await saveQueue(
-            queue,
-            newIndex,
-            repeatMode,
-            shuffle
-        );
+            setCurrentIndex(nextIndex);
+            currentIndexRef.current = nextIndex;
 
-        await playSong(song);
+            await playSong(nextSongItem);
+
+            return;
+        }
+
+        // Last song -> repeat current
+        if (currentSongRef.current) {
+            const audio = audioRef.current;
+
+            if (audio) {
+                audio.currentTime = 0;
+
+                try {
+                    await audio.play();
+                } catch (error) {
+                    console.error(
+                        "Last song replay error:",
+                        error
+                    );
+                }
+            }
+        }
     };
 
-    // ===============================
-    // SHUFFLE
-    // ===============================
+    // --------------------------------------------------
+    // Add to queue
+    // --------------------------------------------------
+
+    const addToQueue = async (song) => {
+        if (!song) return;
+
+        const currentQueue = [...queueRef.current];
+
+        const alreadyExists = currentQueue.some(
+            (item) => item?._id === song?._id
+        );
+
+        if (alreadyExists) return;
+
+        const newQueue = [...currentQueue, song];
+
+        let newIndex = currentIndexRef.current;
+
+        if (newIndex < 0 && currentSongRef.current) {
+            newIndex = newQueue.findIndex(
+                (item) =>
+                    item?._id === currentSongRef.current?._id
+            );
+        }
+
+        setQueue(newQueue);
+        queueRef.current = newQueue;
+
+        setCurrentIndex(newIndex);
+        currentIndexRef.current = newIndex;
+
+        await saveQueue(
+            newQueue,
+            newIndex,
+            repeatModeRef.current,
+            shuffleRef.current
+        );
+    };
+
+    // --------------------------------------------------
+    // Remove from queue
+    // --------------------------------------------------
+
+    const removeFromQueue = async (songId) => {
+        const currentQueue = [...queueRef.current];
+
+        const removeIndex = currentQueue.findIndex(
+            (item) => item?._id === songId
+        );
+
+        if (removeIndex === -1) return;
+
+        const newQueue = currentQueue.filter(
+            (item) => item?._id !== songId
+        );
+
+        let newIndex = currentIndexRef.current;
+
+        if (removeIndex < newIndex) {
+            newIndex -= 1;
+        }
+
+        if (newQueue.length === 0) {
+            newIndex = -1;
+        } else if (newIndex >= newQueue.length) {
+            newIndex = newQueue.length - 1;
+        }
+
+        setQueue(newQueue);
+        queueRef.current = newQueue;
+
+        setCurrentIndex(newIndex);
+        currentIndexRef.current = newIndex;
+
+        await saveQueue(
+            newQueue,
+            newIndex,
+            repeatModeRef.current,
+            shuffleRef.current
+        );
+    };
+
+    // --------------------------------------------------
+    // Clear queue
+    // --------------------------------------------------
+
+    const clearQueue = async () => {
+        setQueue([]);
+        queueRef.current = [];
+
+        setCurrentIndex(-1);
+        currentIndexRef.current = -1;
+
+        await saveQueue(
+            [],
+            -1,
+            repeatModeRef.current,
+            shuffleRef.current
+        );
+    };
+
+    // --------------------------------------------------
+    // Shuffle
+    // --------------------------------------------------
 
     const toggleShuffle = async () => {
-        const newShuffle =
-            !shuffle;
+        const newValue = !shuffleRef.current;
 
-        setShuffle(
-            newShuffle
-        );
+        setShuffle(newValue);
+        shuffleRef.current = newValue;
 
         await saveQueue(
-            queue,
-            currentIndex,
-            repeatMode,
-            newShuffle
+            queueRef.current,
+            currentIndexRef.current,
+            repeatModeRef.current,
+            newValue
         );
     };
 
-    // ===============================
-    // REPEAT
-    // ===============================
+    // --------------------------------------------------
+    // Repeat
+    // --------------------------------------------------
 
     const toggleRepeat = async () => {
-        let newMode;
+        let newMode = "off";
 
-        if (
-            repeatMode === "off"
-        ) {
-            newMode = "one";
-        } else if (
-            repeatMode === "one"
-        ) {
+        if (repeatModeRef.current === "off") {
             newMode = "all";
+        } else if (repeatModeRef.current === "all") {
+            newMode = "one";
         } else {
             newMode = "off";
         }
 
-        setRepeatMode(
-            newMode
-        );
+        setRepeatMode(newMode);
+        repeatModeRef.current = newMode;
 
         await saveQueue(
-            queue,
-            currentIndex,
+            queueRef.current,
+            currentIndexRef.current,
             newMode,
-            shuffle
+            shuffleRef.current
         );
     };
 
-    // ===============================
-    // VOLUME
-    // ===============================
+    // --------------------------------------------------
+    // Volume
+    // --------------------------------------------------
 
-    const setVolume = (volume) => {
-        if (!audioRef.current) {
-            return;
-        }
+    const setVolume = (value) => {
+        const audio = audioRef.current;
 
-        audioRef.current.volume =
-            volume;
+        if (!audio) return;
+
+        audio.volume = Math.max(
+            0,
+            Math.min(1, value)
+        );
     };
 
-    // ===============================
-    // MEDIA SESSION
-    // ===============================
+    // --------------------------------------------------
+    // Media Session
+    // --------------------------------------------------
 
     useEffect(() => {
         if (
-            !("mediaSession" in navigator)
+            !("mediaSession" in navigator) ||
+            !currentSong
         ) {
             return;
         }
-
-        if (!currentSong) {
-            return;
-        }
-
-        const getCoverUrl = () => {
-            if (!currentSong.coverUrl) {
-                return "";
-            }
-
-            if (
-                currentSong.coverUrl.startsWith(
-                    "http://"
-                ) ||
-                currentSong.coverUrl.startsWith(
-                    "https://"
-                )
-            ) {
-                return currentSong.coverUrl;
-            }
-
-            return `${API_URL}${currentSong.coverUrl}`;
-        };
-
-        const artworkUrl =
-            getCoverUrl();
 
         try {
             navigator.mediaSession.metadata =
@@ -882,18 +836,15 @@ function MusicProvider({ children }) {
                         currentSong.album ||
                         "Music",
 
-                    artwork:
-                        artworkUrl
-                            ? [
-                                {
-                                    src: artworkUrl,
-                                    sizes:
-                                        "512x512",
-                                    type:
-                                        "image/png",
-                                },
-                            ]
-                            : [],
+                    artwork: currentSong.cover
+                        ? [
+                            {
+                                src: currentSong.cover,
+                                sizes: "512x512",
+                                type: "image/jpeg",
+                            },
+                        ]
+                        : [],
                 });
         } catch (error) {
             console.error(
@@ -901,251 +852,98 @@ function MusicProvider({ children }) {
                 error
             );
         }
+    }, [currentSong]);
 
-        const handlePlay =
-            () => {
-                playSong(currentSong);
-            };
+    useEffect(() => {
+        if (!("mediaSession" in navigator)) {
+            return;
+        }
 
-        const handlePause =
-            () => {
-                pauseSong();
-            };
+        const handlers = {
+            play: () => togglePlay(),
+            pause: () => pauseSong(),
+            previoustrack: () => previousSong(),
+            nexttrack: () => nextSong(),
+        };
 
-        const handlePrevious =
-            () => {
-                previousSong();
-            };
-
-        const handleNext =
-            () => {
-                nextSong();
-            };
-
-        const handleSeekBackward =
-            (details) => {
-                const skip =
-                    details.seekOffset ||
-                    10;
-
-                const audio =
-                    audioRef.current;
-
-                if (!audio) {
-                    return;
-                }
-
-                audio.currentTime =
-                    Math.max(
-                        0,
-                        audio.currentTime -
-                        skip
+        Object.entries(handlers).forEach(
+            ([action, handler]) => {
+                try {
+                    navigator.mediaSession.setActionHandler(
+                        action,
+                        handler
                     );
-            };
-
-        const handleSeekForward =
-            (details) => {
-                const skip =
-                    details.seekOffset ||
-                    10;
-
-                const audio =
-                    audioRef.current;
-
-                if (!audio) {
-                    return;
+                } catch {
+                    // Some browsers do not support every action
                 }
-
-                audio.currentTime =
-                    Math.min(
-                        audio.duration ||
-                        Infinity,
-                        audio.currentTime +
-                        skip
-                    );
-            };
-
-        navigator.mediaSession.setActionHandler(
-            "play",
-            handlePlay
-        );
-
-        navigator.mediaSession.setActionHandler(
-            "pause",
-            handlePause
-        );
-
-        navigator.mediaSession.setActionHandler(
-            "previoustrack",
-            handlePrevious
-        );
-
-        navigator.mediaSession.setActionHandler(
-            "nexttrack",
-            handleNext
-        );
-
-        navigator.mediaSession.setActionHandler(
-            "seekbackward",
-            handleSeekBackward
-        );
-
-        navigator.mediaSession.setActionHandler(
-            "seekforward",
-            handleSeekForward
+            }
         );
 
         return () => {
-            try {
-                navigator.mediaSession.setActionHandler(
-                    "play",
-                    null
-                );
-
-                navigator.mediaSession.setActionHandler(
-                    "pause",
-                    null
-                );
-
-                navigator.mediaSession.setActionHandler(
-                    "previoustrack",
-                    null
-                );
-
-                navigator.mediaSession.setActionHandler(
-                    "nexttrack",
-                    null
-                );
-
-                navigator.mediaSession.setActionHandler(
-                    "seekbackward",
-                    null
-                );
-
-                navigator.mediaSession.setActionHandler(
-                    "seekforward",
-                    null
-                );
-            } catch {
-                // Ignore unsupported action cleanup
-            }
-        };
-    }, [currentSong]);
-
-    // ===============================
-    // MEDIA SESSION PLAYBACK STATE
-    // ===============================
-
-    useEffect(() => {
-        if (
-            !("mediaSession" in navigator)
-        ) {
-            return;
-        }
-
-        navigator.mediaSession.playbackState =
-            isPlaying
-                ? "playing"
-                : "paused";
-    }, [isPlaying]);
-
-    // ===============================
-    // MEDIA SESSION POSITION
-    // ===============================
-
-    useEffect(() => {
-        if (
-            !("mediaSession" in navigator)
-        ) {
-            return;
-        }
-
-        if (
-            !currentSong ||
-            !duration ||
-            !Number.isFinite(duration)
-        ) {
-            return;
-        }
-
-        if (
-            !Number.isFinite(
-                currentTime
-            )
-        ) {
-            return;
-        }
-
-        try {
-            navigator.mediaSession.setPositionState(
-                {
-                    duration:
-                        Math.max(
-                            duration,
-                            0.1
-                        ),
-
-                    playbackRate:
-                        audioRef.current
-                            ?.playbackRate ||
-                        1,
-
-                    position:
-                        Math.min(
-                            currentTime,
-                            duration
-                        ),
+            Object.keys(handlers).forEach(
+                (action) => {
+                    try {
+                        navigator.mediaSession.setActionHandler(
+                            action,
+                            null
+                        );
+                    } catch {
+                        // Ignore unsupported actions
+                    }
                 }
             );
-        } catch {
-            // Ignore unsupported position state
-        }
-    }, [
+        };
+    }, []);
+
+    // --------------------------------------------------
+    // Context
+    // --------------------------------------------------
+
+    const value = {
         currentSong,
+        isPlaying,
         currentTime,
         duration,
-    ]);
+
+        queue,
+        currentIndex,
+
+        repeatMode,
+        shuffle,
+
+        playSong,
+        playPlaylist,
+
+        pauseSong,
+        togglePlay,
+
+        seek,
+        setVolume,
+
+        previousSong,
+        nextSong,
+
+        toggleShuffle,
+        toggleRepeat,
+
+        addToQueue,
+        removeFromQueue,
+        clearQueue,
+    };
 
     return (
-        <MusicContext.Provider
-            value={{
-                currentSong,
-                isPlaying,
-                currentTime,
-                duration,
-
-                queue,
-                currentIndex,
-
-                repeatMode,
-                shuffle,
-
-                playSong,
-                pauseSong,
-                togglePlay,
-
-                seek,
-                setVolume,
-
-                previousSong,
-                nextSong,
-
-                toggleShuffle,
-                toggleRepeat,
-
-                addToQueue,
-                removeFromQueue,
-                clearQueue,
-            }}
-        >
+        <MusicContext.Provider value={value}>
             {children}
         </MusicContext.Provider>
     );
 }
 
+// --------------------------------------------------
+// useMusic hook
+// --------------------------------------------------
+
 export function useMusic() {
-    const context =
-        useContext(MusicContext);
+    const context = useContext(MusicContext);
 
     if (!context) {
         throw new Error(
@@ -1155,6 +953,3 @@ export function useMusic() {
 
     return context;
 }
-
-export { MusicProvider };
-

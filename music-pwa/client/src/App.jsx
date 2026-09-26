@@ -33,6 +33,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import AdminUsers from "./pages/AdminUsers";
 import AdminSongs from "./pages/AdminSongs";
 import AdminPosters from "./pages/AdminPosters";
+import VideoPosters from "./pages/VideoPosters";
 
 function App() {
   return (
@@ -204,6 +205,14 @@ function App() {
                   element={
                     <ProtectedRoute>
                       <AdminPosters />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/video-posters"
+                  element={
+                    <ProtectedRoute>
+                      <VideoPosters />
                     </ProtectedRoute>
                   }
                 />

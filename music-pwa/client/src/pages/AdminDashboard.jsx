@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 
-
 import {
     Users,
     Music,
@@ -9,15 +8,14 @@ import {
     ShieldCheck,
     ArrowLeft,
     ImagePlus,
+    Video,
 } from "lucide-react";
 
 import { useNavigate } from "react-router-dom";
-
 import { useAuth } from "../context/AuthContext";
 
 function AdminDashboard() {
     const navigate = useNavigate();
-
     const { user, token } = useAuth();
 
     const [users, setUsers] = useState([]);
@@ -117,10 +115,11 @@ function AdminDashboard() {
 
     return (
         <div className="min-h-screen bg-black px-4 py-5 text-white sm:px-6 lg:px-8">
+            {/* ===============================
+                HEADER
+            =============================== */}
 
-            {/* Header */}
             <div className="mb-6 flex items-center gap-3">
-
                 <button
                     onClick={() => navigate("/")}
                     className="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-900 transition hover:bg-zinc-800"
@@ -130,7 +129,6 @@ function AdminDashboard() {
 
                 <div>
                     <div className="flex items-center gap-2">
-
                         <h1 className="text-xl font-bold sm:text-2xl">
                             Admin Dashboard
                         </h1>
@@ -139,39 +137,48 @@ function AdminDashboard() {
                             size={20}
                             className="text-zinc-400"
                         />
-
                     </div>
 
                     <p className="text-sm text-zinc-500">
                         Music PWA management
                     </p>
                 </div>
-
             </div>
 
-            {/* Loading */}
+            {/* ===============================
+                LOADING
+            =============================== */}
+
             {loading && (
                 <div className="py-20 text-center text-zinc-400">
                     Loading dashboard...
                 </div>
             )}
 
-            {/* Error */}
+            {/* ===============================
+                ERROR
+            =============================== */}
+
             {!loading && error && (
                 <div className="rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-red-400">
                     {error}
                 </div>
             )}
 
-            {/* Dashboard */}
+            {/* ===============================
+                DASHBOARD
+            =============================== */}
+
             {!loading && !error && (
                 <>
-                    {/* Stats */}
+                    {/* ===============================
+                        STATS
+                    =============================== */}
+
                     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                        {/* USERS */}
 
-                        {/* Users */}
                         <div className="rounded-2xl border border-white/10 bg-zinc-900 p-4">
-
                             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-800">
                                 <Users size={20} />
                             </div>
@@ -183,12 +190,11 @@ function AdminDashboard() {
                             <p className="mt-1 text-2xl font-bold">
                                 {users.length}
                             </p>
-
                         </div>
 
-                        {/* Songs */}
-                        <div className="rounded-2xl border border-white/10 bg-zinc-900 p-4">
+                        {/* SONGS */}
 
+                        <div className="rounded-2xl border border-white/10 bg-zinc-900 p-4">
                             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-800">
                                 <Music size={20} />
                             </div>
@@ -200,12 +206,11 @@ function AdminDashboard() {
                             <p className="mt-1 text-2xl font-bold">
                                 {songs.length}
                             </p>
-
                         </div>
 
-                        {/* Featured */}
-                        <div className="rounded-2xl border border-white/10 bg-zinc-900 p-4">
+                        {/* FEATURED */}
 
+                        <div className="rounded-2xl border border-white/10 bg-zinc-900 p-4">
                             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-800">
                                 <Star size={20} />
                             </div>
@@ -217,12 +222,11 @@ function AdminDashboard() {
                             <p className="mt-1 text-2xl font-bold">
                                 {featuredCount}
                             </p>
-
                         </div>
 
-                        {/* Trending */}
-                        <div className="rounded-2xl border border-white/10 bg-zinc-900 p-4">
+                        {/* TRENDING */}
 
+                        <div className="rounded-2xl border border-white/10 bg-zinc-900 p-4">
                             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-800">
                                 <TrendingUp size={20} />
                             </div>
@@ -234,21 +238,21 @@ function AdminDashboard() {
                             <p className="mt-1 text-2xl font-bold">
                                 {trendingCount}
                             </p>
-
                         </div>
-
                     </div>
 
-                    {/* Admin Controls */}
-                    <div className="mt-6">
+                    {/* ===============================
+                        ADMIN CONTROLS
+                    =============================== */}
 
+                    <div className="mt-6">
                         <h2 className="mb-3 text-lg font-semibold">
                             Admin Controls
                         </h2>
 
                         <div className="grid gap-3 sm:grid-cols-2">
+                            {/* USERS */}
 
-                            {/* Users */}
                             <button
                                 onClick={() =>
                                     navigate(
@@ -257,7 +261,6 @@ function AdminDashboard() {
                                 }
                                 className="flex items-center gap-4 rounded-2xl border border-white/10 bg-zinc-900 p-4 text-left transition hover:bg-zinc-800"
                             >
-
                                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-zinc-800">
                                     <Users size={21} />
                                 </div>
@@ -271,15 +274,15 @@ function AdminDashboard() {
                                         View all registered users
                                     </p>
                                 </div>
-
                             </button>
 
+                            {/* FEATURED POSTERS */}
 
-
-                            {/* Posters */}
                             <button
                                 onClick={() =>
-                                    navigate("/admin/posters")
+                                    navigate(
+                                        "/admin/posters"
+                                    )
                                 }
                                 className="flex items-center gap-4 rounded-2xl border border-white/10 bg-zinc-900 p-4 text-left transition hover:bg-zinc-800"
                             >
@@ -298,9 +301,35 @@ function AdminDashboard() {
                                 </div>
                             </button>
 
-                            
+                            {/* ===============================
+                                VIDEO POSTERS
+                            =============================== */}
 
-                            {/* Songs */}
+                            <button
+                                onClick={() =>
+                                    navigate(
+                                        "/admin/video-posters"
+                                    )
+                                }
+                                className="flex items-center gap-4 rounded-2xl border border-white/10 bg-zinc-900 p-4 text-left transition hover:bg-zinc-800"
+                            >
+                                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-zinc-800">
+                                    <Video size={21} />
+                                </div>
+
+                                <div className="min-w-0">
+                                    <h3 className="font-semibold">
+                                        Manage Video Posters
+                                    </h3>
+
+                                    <p className="mt-1 text-sm text-zinc-500">
+                                        Upload video and thumbnail
+                                    </p>
+                                </div>
+                            </button>
+
+                            {/* SONGS */}
+
                             <button
                                 onClick={() =>
                                     navigate(
@@ -309,7 +338,6 @@ function AdminDashboard() {
                                 }
                                 className="flex items-center gap-4 rounded-2xl border border-white/10 bg-zinc-900 p-4 text-left transition hover:bg-zinc-800"
                             >
-
                                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-zinc-800">
                                     <Music size={21} />
                                 </div>
@@ -323,10 +351,10 @@ function AdminDashboard() {
                                         Manage uploaded music
                                     </p>
                                 </div>
-
                             </button>
 
-                            {/* Featured */}
+                            {/* FEATURED SONGS */}
+
                             <button
                                 onClick={() =>
                                     navigate(
@@ -335,7 +363,6 @@ function AdminDashboard() {
                                 }
                                 className="flex items-center gap-4 rounded-2xl border border-white/10 bg-zinc-900 p-4 text-left transition hover:bg-zinc-800"
                             >
-
                                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-zinc-800">
                                     <Star size={21} />
                                 </div>
@@ -349,10 +376,10 @@ function AdminDashboard() {
                                         Manage featured content
                                     </p>
                                 </div>
-
                             </button>
 
-                            {/* Trending */}
+                            {/* TRENDING SONGS */}
+
                             <button
                                 onClick={() =>
                                     navigate(
@@ -361,7 +388,6 @@ function AdminDashboard() {
                                 }
                                 className="flex items-center gap-4 rounded-2xl border border-white/10 bg-zinc-900 p-4 text-left transition hover:bg-zinc-800"
                             >
-
                                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-zinc-800">
                                     <TrendingUp size={21} />
                                 </div>
@@ -375,15 +401,11 @@ function AdminDashboard() {
                                         Manage trending content
                                     </p>
                                 </div>
-
                             </button>
-
                         </div>
-
                     </div>
                 </>
             )}
-
         </div>
     );
 }
