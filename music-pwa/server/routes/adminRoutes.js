@@ -1,5 +1,3 @@
-const fs = require("fs");
-const path = require("path");
 const express = require("express");
 const bcrypt = require("bcryptjs");
 
@@ -113,10 +111,9 @@ router.post(
                 await User.findOne({
                     $or: [
                         {
-                            email:
-                                email
-                                    .toLowerCase()
-                                    .trim(),
+                            email: email
+                                .toLowerCase()
+                                .trim(),
                         },
                         {
                             username:
@@ -290,6 +287,7 @@ router.get(
 
 // ===============================
 // ADD POSTER - ADMIN
+// CLOUDINARY
 // ===============================
 
 router.post(
@@ -313,8 +311,32 @@ router.post(
                 });
             }
 
+            console.log(
+                "========== POSTER UPLOAD =========="
+            );
+
+            console.log(
+                "Poster URL:",
+                req.file.path
+            );
+
+            console.log(
+                "Poster filename:",
+                req.file.filename
+            );
+
+            console.log(
+                "Poster field:",
+                req.file.fieldname
+            );
+
+            console.log(
+                "===================================="
+            );
+
+            // Cloudinary URL
             const imageUrl =
-                `/uploads/posters/${req.file.filename}`;
+                req.file.path;
 
             const poster =
                 await Poster.create({
@@ -340,11 +362,17 @@ router.post(
                 poster,
             });
         } catch (error) {
-            console.error(error);
+            console.error(
+                "Poster upload error:",
+                error
+            );
 
             res.status(500).json({
                 message:
                     "Failed to add poster",
+
+                error:
+                    error.message,
             });
         }
     }
@@ -353,6 +381,7 @@ router.post(
 
 // ===============================
 // UPDATE POSTER - ADMIN
+// CLOUDINARY
 // ===============================
 
 router.put(
@@ -418,28 +447,15 @@ router.put(
                     req.body.active === true;
             }
 
+            // New image uploaded
             if (req.file) {
-                if (poster.imageUrl) {
-                    const oldImagePath =
-                        path.join(
-                            __dirname,
-                            "..",
-                            poster.imageUrl
-                        );
-
-                    if (
-                        fs.existsSync(
-                            oldImagePath
-                        )
-                    ) {
-                        fs.unlinkSync(
-                            oldImagePath
-                        );
-                    }
-                }
+                console.log(
+                    "Poster updated with Cloudinary image:",
+                    req.file.path
+                );
 
                 poster.imageUrl =
-                    `/uploads/posters/${req.file.filename}`;
+                    req.file.path;
             }
 
             await poster.save();
@@ -451,11 +467,17 @@ router.put(
                 poster,
             });
         } catch (error) {
-            console.error(error);
+            console.error(
+                "Poster update error:",
+                error
+            );
 
             res.status(500).json({
                 message:
                     "Failed to update poster",
+
+                error:
+                    error.message,
             });
         }
     }
@@ -484,24 +506,9 @@ router.delete(
                 });
             }
 
-            if (poster.imageUrl) {
-                const imagePath =
-                    path.join(
-                        __dirname,
-                        "..",
-                        poster.imageUrl
-                    );
-
-                if (
-                    fs.existsSync(
-                        imagePath
-                    )
-                ) {
-                    fs.unlinkSync(
-                        imagePath
-                    );
-                }
-            }
+            // Poster image is stored on
+            // Cloudinary.
+            // No local fs delete needed.
 
             await Poster.findByIdAndDelete(
                 req.params.id
@@ -512,11 +519,17 @@ router.delete(
                     "Poster deleted successfully 🗑️",
             });
         } catch (error) {
-            console.error(error);
+            console.error(
+                "Poster delete error:",
+                error
+            );
 
             res.status(500).json({
                 message:
                     "Failed to delete poster",
+
+                error:
+                    error.message,
             });
         }
     }
