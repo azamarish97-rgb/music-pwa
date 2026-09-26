@@ -77,7 +77,7 @@ function Navbar() {
                         to="/"
                         className="text-xl font-bold"
                     >
-                        🎵 Music PWA
+                        🎵 Arish Music
                     </Link>
 
                     {/* Navigation */}
@@ -151,16 +151,39 @@ function Navbar() {
             </nav>
 
             {/* Mobile Top Header */}
+            {/* Mobile Top Header */}
             <header className="sticky top-0 z-40 flex items-center justify-between border-b border-white/10 bg-black/90 px-4 py-3 backdrop-blur md:hidden">
-
                 <Link
                     to="/"
                     className="text-lg font-bold"
                 >
-                    🎵 Music PWA
+                    🎵 Arish Music
                 </Link>
 
                 <div className="flex items-center gap-2">
+                    {/* Profile / Login */}
+                    {isLoggedIn ? (
+                        <Link
+                            to="/profile"
+                            className={`flex max-w-32 items-center gap-2 rounded-full px-3 py-2 text-sm transition ${isActive("/profile")
+                                    ? "bg-white text-black"
+                                    : "bg-zinc-900 text-zinc-300"
+                                }`}
+                        >
+                            <User size={18} />
+                            <span className="truncate">
+                                {user?.username}
+                            </span>
+                        </Link>
+                    ) : (
+                        <Link
+                            to="/login"
+                            className="flex items-center gap-2 rounded-full bg-white px-3 py-2 text-sm font-medium text-black"
+                        >
+                            <LogIn size={18} />
+                            Login
+                        </Link>
+                    )}
 
                     {/* Mobile Admin */}
                     {isAdmin && (

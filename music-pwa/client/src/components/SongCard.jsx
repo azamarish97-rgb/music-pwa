@@ -501,12 +501,13 @@ function SongCard({ song }) {
                         ACTIONS
                     ================================= */}
 
-                    <div className="mt-3 flex items-center gap-2">
+                    <div className="mt-3 w-full overflow-x-auto scrollbar-hide">
+                        <div className="flex min-w-max items-center gap-1.5">
                         {/* PLAY / PAUSE */}
 
                         <button
                             onClick={handlePlay}
-                            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2.5 text-xs font-bold text-black shadow-lg transition-all hover:bg-zinc-200 active:scale-[0.97]"
+                                className="flex w-[140px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-white px-2 py-2.5 text-xs font-bold text-black shadow-lg transition-all hover:bg-zinc-200 active:scale-[0.97]"
                         >
                             {isCurrentSong &&
                                 isPlaying ? (
@@ -596,6 +597,7 @@ function SongCard({ song }) {
                         </button>
                     </div>
                 </div>
+            </div>
             </div>
 
             {/* =====================================

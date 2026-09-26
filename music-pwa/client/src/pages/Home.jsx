@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+
 import API_URL from "../api/api";
 
 import {
@@ -21,12 +22,9 @@ function Home() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
-  
-
     // ===============================
     // IMAGE URL
     // ===============================
-
     const getImageUrl = (url) => {
         if (!url) {
             return "";
@@ -45,7 +43,6 @@ function Home() {
     // ===============================
     // LOAD HOME DATA
     // ===============================
-
     useEffect(() => {
         const loadHome = async () => {
             try {
@@ -67,30 +64,22 @@ function Home() {
 
                 setHomeData({
                     featured:
-                        Array.isArray(
-                            data.featured
-                        )
+                        Array.isArray(data.featured)
                             ? data.featured
                             : [],
 
                     trending:
-                        Array.isArray(
-                            data.trending
-                        )
+                        Array.isArray(data.trending)
                             ? data.trending
                             : [],
 
                     newReleases:
-                        Array.isArray(
-                            data.newReleases
-                        )
+                        Array.isArray(data.newReleases)
                             ? data.newReleases
                             : [],
 
                     posters:
-                        Array.isArray(
-                            data.posters
-                        )
+                        Array.isArray(data.posters)
                             ? data.posters
                             : [],
                 });
@@ -115,7 +104,6 @@ function Home() {
     // ===============================
     // POSTER CLICK
     // ===============================
-
     const handlePosterClick = (poster) => {
         if (!poster?.link) {
             return;
@@ -146,7 +134,6 @@ function Home() {
     // ===============================
     // SECTION
     // ===============================
-
     const renderSection = ({
         title,
         subtitle,
@@ -157,54 +144,268 @@ function Home() {
             return null;
         }
 
+        // 5 songs per group
+        const songGroups = Array.from(
+            {
+                length: Math.ceil(
+                    songs.length / 5
+                ),
+            },
+            (_, index) =>
+                songs.slice(
+                    index * 5,
+                    index * 5 + 5
+                )
+        );
+
         return (
-            <section className="mb-10">
+            <section className="mb-14">
 
-                {/* SECTION HEADER */}
-
-                <div className="mb-4 flex items-end justify-between gap-3">
+                {/* ===============================
+                    SECTION HEADER
+                =============================== */}
+                <div className="mb-5 flex items-end justify-between gap-3">
 
                     <div className="flex min-w-0 items-center gap-3">
 
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5">
-                            {icon}
+                        {/* ICON */}
+                        <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-white/10 to-white/[0.03] shadow-lg shadow-black/20">
+
+                            <div className="absolute inset-0 bg-white/[0.03]" />
+
+                            <div className="relative">
+                                {icon}
+                            </div>
+
                         </div>
 
+                        {/* TITLE */}
                         <div className="min-w-0">
 
-                            <h2 className="truncate text-lg font-bold text-white sm:text-xl">
-                                {title}
-                            </h2>
+                            <div className="flex items-center gap-2">
+
+                                <h2 className="truncate text-lg font-black tracking-tight text-white sm:text-xl">
+                                    {title}
+                                </h2>
+
+                                <span className="hidden rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-zinc-500 sm:inline-block">
+                                    {songs.length}
+                                </span>
+
+                            </div>
 
                             {subtitle && (
-                                <p className="mt-0.5 truncate text-xs text-zinc-500 sm:text-sm">
+                                <p className="mt-1 truncate text-xs text-zinc-500 sm:text-sm">
                                     {subtitle}
                                 </p>
                             )}
+
                         </div>
+
                     </div>
 
-                    <div className="hidden items-center gap-1 text-xs text-zinc-500 sm:flex">
+                    {/* SONG COUNT */}
+                    <div className="hidden shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-zinc-500 sm:flex">
+
                         <span>
                             {songs.length} songs
                         </span>
 
-                        <ChevronRight
-                            size={15}
-                        />
+                        <ChevronRight size={14} />
+
                     </div>
+
                 </div>
 
-                {/* SONG GRID */}
+                {/* ===============================
+                    SONG GROUPS
+                =============================== */}
+                <div className="space-y-6">
 
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-                    {songs.map((song) => (
-                        <SongCard
-                            key={song._id}
-                            song={song}
-                        />
-                    ))}
+                    {songGroups.map(
+                        (group, groupIndex) => (
+                            <div
+                                key={groupIndex}
+                                className="space-y-5"
+                            >
+
+                                {/* ===============================
+                                    SONG SCROLLER
+                                =============================== */}
+                                <div
+                                    className="
+                                        flex
+                                        gap-3
+                                        overflow-x-auto
+                                        pb-1
+                                        scrollbar-hide
+                                        overscroll-x-contain
+                                        snap-x
+                                        snap-mandatory
+                                    "
+                                >
+
+                                    {group.map(
+                                        (song) => (
+                                            <div
+                                                key={
+                                                    song._id
+                                                }
+                                                className="
+                                                    w-[calc((100%-12px)/2)]
+                                                    shrink-0
+                                                    snap-start
+                                                "
+                                            >
+
+                                                <div className="transition-transform duration-200 active:scale-[0.98]">
+
+                                                    <SongCard
+                                                        song={
+                                                            song
+                                                        }
+                                                    />
+
+                                                </div>
+
+                                            </div>
+                                        )
+                                    )}
+
+                                </div>
+
+                                {/* ===============================
+                                    POSTER AFTER 5 SONGS
+                                =============================== */}
+                                {homeData
+                                    .posters
+                                    .length > 0 &&
+                                    groupIndex <
+                                    songGroups.length -
+                                    1 && (
+
+                                        <div className="group relative overflow-hidden rounded-3xl border border-white/10 bg-zinc-900 shadow-2xl shadow-black/30">
+
+                                            {/* POSTER */}
+                                            <button
+                                                onClick={() =>
+                                                    handlePosterClick(
+                                                        homeData
+                                                            .posters[
+                                                        groupIndex %
+                                                        homeData
+                                                            .posters
+                                                            .length
+                                                        ]
+                                                    )
+                                                }
+                                                className="relative block w-full overflow-hidden text-left"
+                                            >
+
+                                                <div className="aspect-[16/6.5] overflow-hidden">
+
+                                                    <img
+                                                        src={getImageUrl(
+                                                            homeData
+                                                                .posters[
+                                                                groupIndex %
+                                                                homeData
+                                                                    .posters
+                                                                    .length
+                                                            ]
+                                                                .imageUrl
+                                                        )}
+                                                        alt={
+                                                            homeData
+                                                                .posters[
+                                                                groupIndex %
+                                                                homeData
+                                                                    .posters
+                                                                    .length
+                                                            ]
+                                                                .title ||
+                                                            "Featured"
+                                                        }
+                                                        className="
+                                                            h-full
+                                                            w-full
+                                                            object-cover
+                                                            transition
+                                                            duration-700
+                                                            ease-out
+                                                            group-hover:scale-105
+                                                        "
+                                                    />
+
+                                                </div>
+
+                                                {/* DARK GRADIENT */}
+                                                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
+
+                                                {/* SIDE GRADIENT */}
+                                                <div className="absolute inset-0 bg-gradient-to-r from-black/40 via-transparent to-transparent" />
+
+                                                {/* POSTER CONTENT */}
+                                                <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6">
+
+                                                    {homeData
+                                                        .posters[
+                                                        groupIndex %
+                                                        homeData
+                                                            .posters
+                                                            .length
+                                                    ].title && (
+                                                            <h3 className="line-clamp-1 text-base font-black tracking-tight text-white drop-shadow-lg sm:text-xl">
+                                                                {
+                                                                    homeData
+                                                                        .posters[
+                                                                        groupIndex %
+                                                                        homeData
+                                                                            .posters
+                                                                            .length
+                                                                    ]
+                                                                        .title
+                                                                }
+                                                            </h3>
+                                                        )}
+
+                                                    {homeData
+                                                        .posters[
+                                                        groupIndex %
+                                                        homeData
+                                                            .posters
+                                                            .length
+                                                    ].subtitle && (
+                                                            <p className="mt-1 line-clamp-2 max-w-xl text-xs text-zinc-300 drop-shadow sm:text-sm">
+                                                                {
+                                                                    homeData
+                                                                        .posters[
+                                                                        groupIndex %
+                                                                        homeData
+                                                                            .posters
+                                                                            .length
+                                                                    ]
+                                                                        .subtitle
+                                                                }
+                                                            </p>
+                                                        )}
+
+                                                </div>
+
+                                            </button>
+
+                                            {/* POSTER BORDER GLOW */}
+                                            <div className="pointer-events-none absolute inset-0 rounded-3xl ring-1 ring-inset ring-white/5" />
+
+                                        </div>
+                                    )}
+
+                            </div>
+                        )
+                    )}
+
                 </div>
+
             </section>
         );
     };
@@ -212,7 +413,6 @@ function Home() {
     // ===============================
     // LOADING
     // ===============================
-
     if (loading) {
         return (
             <main className="min-h-screen bg-black px-4 py-6 text-white sm:px-6">
@@ -220,16 +420,15 @@ function Home() {
                 <div className="mx-auto max-w-7xl">
 
                     {/* HEADER SKELETON */}
-
                     <div className="mb-8">
 
                         <div className="h-8 w-48 animate-pulse rounded-lg bg-zinc-800" />
 
                         <div className="mt-3 h-4 w-72 animate-pulse rounded bg-zinc-900" />
+
                     </div>
 
                     {/* CARD SKELETON */}
-
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
 
                         {Array.from({
@@ -239,19 +438,26 @@ function Home() {
                                 key={index}
                                 className="overflow-hidden rounded-2xl border border-white/5 bg-zinc-900"
                             >
+
                                 <div className="aspect-square animate-pulse bg-zinc-800" />
 
                                 <div className="space-y-2 p-3">
+
                                     <div className="h-4 animate-pulse rounded bg-zinc-800" />
 
                                     <div className="h-3 w-2/3 animate-pulse rounded bg-zinc-800" />
 
                                     <div className="h-9 animate-pulse rounded-lg bg-zinc-800" />
+
                                 </div>
+
                             </div>
                         ))}
+
                     </div>
+
                 </div>
+
             </main>
         );
     }
@@ -259,7 +465,6 @@ function Home() {
     // ===============================
     // ERROR
     // ===============================
-
     if (error) {
         return (
             <main className="flex min-h-screen items-center justify-center bg-black px-4 text-white">
@@ -267,7 +472,9 @@ function Home() {
                 <div className="w-full max-w-md rounded-2xl border border-red-500/20 bg-zinc-900 p-6 text-center">
 
                     <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-500/10 text-red-400">
+
                         <Music2 size={26} />
+
                     </div>
 
                     <h2 className="mt-4 text-lg font-semibold">
@@ -286,11 +493,16 @@ function Home() {
                     >
                         Try again
                     </button>
+
                 </div>
+
             </main>
         );
     }
 
+    // ===============================
+    // MAIN
+    // ===============================
     return (
         <main className="min-h-screen bg-black text-white">
 
@@ -299,118 +511,135 @@ function Home() {
                 {/* ===============================
                     PAGE HEADER
                 =============================== */}
+                <header
+                    className="relative mb-10 overflow-hidden rounded-3xl border border-white/10 bg-zinc-950 bg-cover bg-center shadow-2xl"
+                    style={{
+                        backgroundImage:
+                            "url('https://static.vecteezy.com/system/resources/previews/037/044/052/non_2x/ai-generated-studio-shot-of-black-headphones-over-music-note-explosion-background-with-empty-space-for-text-photo.jpg')",
+                    }}
+                >
+                    {/* Dark overlay */}
+                    <div className="absolute inset-0 bg-black/70" />
 
-                <header className="mb-8">
+                    {/* Extra gradient for text readability */}
+                    <div className="absolute inset-0 bg-gradient-to-r from-black via-black/70 to-black/30" />
 
-                    <p className="mb-2 text-xs font-medium uppercase tracking-[0.2em] text-zinc-500">
-                        Your music space
-                    </p>
+                    {/* Content */}
+                    <div className="relative z-10 px-6 py-10 sm:px-10 sm:py-14">
 
-                    <h1 className="text-3xl font-black tracking-tight sm:text-4xl">
-                        Discover Music
-                        <span className="ml-2">
-                            🎵
-                        </span>
-                    </h1>
+                        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-zinc-300">
+                            Your Music Space
+                        </p>
 
-                    <p className="mt-2 max-w-xl text-sm text-zinc-500 sm:text-base">
-                        Listen to your favorite songs,
-                        discover new music and build
-                        your own collection.
-                    </p>
+                        <h1 className="text-4xl font-black tracking-tight text-white sm:text-6xl">
+                            Discover
+                            <span className="block bg-gradient-to-r from-white to-zinc-400 bg-clip-text text-transparent">
+                                Your Sound 🎧
+                            </span>
+                        </h1>
+
+                        <p className="mt-4 max-w-lg text-sm leading-6 text-zinc-300 sm:text-base">
+                            Discover trending tracks, fresh releases and
+                            music made for your mood.
+                        </p>
+
+                    </div>
                 </header>
 
                 {/* ===============================
-                    POSTERS
+                    TOP FEATURED POSTERS
                 =============================== */}
+                {homeData.posters.length > 0 && (
+                    <section className="mb-10">
 
-                {homeData.posters.length >
-                    0 && (
-                        <section className="mb-10">
+                        <div className="mb-4 flex items-center justify-between">
 
-                            <div className="mb-4 flex items-center justify-between">
+                            <div>
 
-                                <div>
-                                    <h2 className="text-lg font-bold sm:text-xl">
-                                        Featured
-                                    </h2>
+                                <h2 className="text-lg font-bold sm:text-xl">
+                                    Featured
+                                </h2>
 
-                                    <p className="mt-1 text-xs text-zinc-500 sm:text-sm">
-                                        Discover something new
-                                    </p>
-                                </div>
+                                <p className="mt-1 text-xs text-zinc-500 sm:text-sm">
+                                    Discover something new
+                                </p>
 
-                                <Sparkles
-                                    size={20}
-                                    className="text-zinc-500"
-                                />
                             </div>
 
-                            <div className="flex snap-x gap-4 overflow-x-auto pb-2 scrollbar-hide">
+                            <Sparkles
+                                size={20}
+                                className="text-zinc-500"
+                            />
 
-                                {homeData.posters.map(
-                                    (poster) => (
-                                        <button
-                                            key={
-                                                poster._id
-                                            }
-                                            onClick={() =>
-                                                handlePosterClick(
-                                                    poster
-                                                )
-                                            }
-                                            className="group relative min-w-[85%] snap-start overflow-hidden rounded-2xl border border-white/10 bg-zinc-900 text-left sm:min-w-[55%] md:min-w-[42%] lg:min-w-[32%]"
-                                        >
+                        </div>
 
-                                            <div className="aspect-[16/7] overflow-hidden">
+                        <div className="flex snap-x gap-4 overflow-x-auto pb-2 scrollbar-hide">
 
-                                                <img
-                                                    src={getImageUrl(
-                                                        poster.imageUrl
-                                                    )}
-                                                    alt={
-                                                        poster.title ||
-                                                        "Featured"
+                            {homeData.posters.map(
+                                (poster) => (
+                                    <button
+                                        key={
+                                            poster._id
+                                        }
+                                        onClick={() =>
+                                            handlePosterClick(
+                                                poster
+                                            )
+                                        }
+                                        className="group relative min-w-[85%] snap-start overflow-hidden rounded-2xl border border-white/10 bg-zinc-900 text-left shadow-xl shadow-black/20 sm:min-w-[55%] md:min-w-[42%] lg:min-w-[32%]"
+                                    >
+
+                                        <div className="aspect-[16/7] overflow-hidden">
+
+                                            <img
+                                                src={getImageUrl(
+                                                    poster.imageUrl
+                                                )}
+                                                alt={
+                                                    poster.title ||
+                                                    "Featured"
+                                                }
+                                                className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                                            />
+
+                                        </div>
+
+                                        {/* GRADIENT */}
+                                        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
+
+                                        {/* TEXT */}
+                                        <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
+
+                                            {poster.title && (
+                                                <h3 className="text-base font-black tracking-tight sm:text-lg">
+                                                    {
+                                                        poster.title
                                                     }
-                                                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                                                />
-                                            </div>
+                                                </h3>
+                                            )}
 
-                                            {/* POSTER GRADIENT */}
+                                            {poster.subtitle && (
+                                                <p className="mt-1 line-clamp-2 text-xs text-zinc-300 sm:text-sm">
+                                                    {
+                                                        poster.subtitle
+                                                    }
+                                                </p>
+                                            )}
 
-                                            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
+                                        </div>
 
-                                            {/* POSTER TEXT */}
+                                    </button>
+                                )
+                            )}
 
-                                            <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
+                        </div>
 
-                                                {poster.title && (
-                                                    <h3 className="text-base font-bold sm:text-lg">
-                                                        {
-                                                            poster.title
-                                                        }
-                                                    </h3>
-                                                )}
-
-                                                {poster.subtitle && (
-                                                    <p className="mt-1 line-clamp-2 text-xs text-zinc-300 sm:text-sm">
-                                                        {
-                                                            poster.subtitle
-                                                        }
-                                                    </p>
-                                                )}
-                                            </div>
-                                        </button>
-                                    )
-                                )}
-                            </div>
-                        </section>
-                    )}
+                    </section>
+                )}
 
                 {/* ===============================
                     FEATURED SONGS
                 =============================== */}
-
                 {renderSection({
                     title: "Featured Songs",
                     subtitle:
@@ -428,7 +657,6 @@ function Home() {
                 {/* ===============================
                     TRENDING
                 =============================== */}
-
                 {renderSection({
                     title: "Trending Now",
                     subtitle:
@@ -446,7 +674,6 @@ function Home() {
                 {/* ===============================
                     NEW RELEASES
                 =============================== */}
-
                 {renderSection({
                     title: "New Releases",
                     subtitle:
@@ -464,18 +691,20 @@ function Home() {
                 {/* ===============================
                     EMPTY STATE
                 =============================== */}
-
                 {!homeData.featured.length &&
                     !homeData.trending.length &&
                     !homeData.newReleases.length &&
                     !homeData.posters.length && (
+
                         <div className="flex min-h-[45vh] flex-col items-center justify-center text-center">
 
                             <div className="flex h-20 w-20 items-center justify-center rounded-3xl border border-white/10 bg-zinc-900">
+
                                 <Music2
                                     size={34}
                                     className="text-zinc-600"
                                 />
+
                             </div>
 
                             <h2 className="mt-5 text-lg font-semibold">
@@ -487,9 +716,12 @@ function Home() {
                                 when they are added to
                                 the platform.
                             </p>
+
                         </div>
                     )}
+
             </div>
+
         </main>
     );
 }
