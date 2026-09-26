@@ -1,10 +1,17 @@
 const jwt = require("jsonwebtoken");
 
+
+// ===============================
+// Protect Routes
+// ===============================
 const protect = (req, res, next) => {
     try {
         const authHeader = req.headers.authorization;
 
-        if (!authHeader || !authHeader.startsWith("Bearer ")) {
+        if (
+            !authHeader ||
+            !authHeader.startsWith("Bearer ")
+        ) {
             return res.status(401).json({
                 message: "Login required",
             });
@@ -21,6 +28,11 @@ const protect = (req, res, next) => {
 
         next();
     } catch (error) {
+        console.error(
+            "Auth Middleware Error:",
+            error.message
+        );
+
         return res.status(401).json({
             message: "Invalid or expired token",
         });
@@ -28,6 +40,9 @@ const protect = (req, res, next) => {
 };
 
 
+// ===============================
+// Admin Only
+// ===============================
 const adminOnly = (req, res, next) => {
     if (req.user?.role !== "admin") {
         return res.status(403).json({
@@ -39,6 +54,9 @@ const adminOnly = (req, res, next) => {
 };
 
 
+// ===============================
+// Export
+// ===============================
 module.exports = {
     protect,
     adminOnly,

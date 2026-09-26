@@ -2,9 +2,9 @@ const express = require("express");
 
 const Song = require("../models/Song");
 const Poster = require("../models/Poster");
+const VideoPoster = require("../models/VideoPoster");
 
 const router = express.Router();
-
 
 // ===============================
 // HOME DATA
@@ -13,7 +13,6 @@ const router = express.Router();
 
 router.get("/", async (req, res) => {
     try {
-
         // =========================
         // FEATURED
         // =========================
@@ -30,7 +29,6 @@ router.get("/", async (req, res) => {
                     createdAt: -1,
                 })
                 .limit(10);
-
 
         // =========================
         // TRENDING
@@ -51,7 +49,6 @@ router.get("/", async (req, res) => {
                 })
                 .limit(10);
 
-
         // =========================
         // NEW RELEASES
         // =========================
@@ -67,9 +64,8 @@ router.get("/", async (req, res) => {
                 })
                 .limit(20);
 
-
         // =========================
-        // POSTERS
+        // FEATURED POSTERS
         // =========================
 
         const posters =
@@ -82,6 +78,19 @@ router.get("/", async (req, res) => {
                 })
                 .limit(10);
 
+        // =========================
+        // VIDEO POSTERS
+        // =========================
+
+        const videoPosters =
+            await VideoPoster.find({
+                active: true,
+            })
+                .sort({
+                    order: 1,
+                    createdAt: -1,
+                })
+                .limit(20);
 
         // =========================
         // RESPONSE
@@ -92,8 +101,8 @@ router.get("/", async (req, res) => {
             trending,
             newReleases,
             posters,
+            videoPosters,
         });
-
     } catch (error) {
         console.error(
             "Home API error:",
@@ -106,6 +115,5 @@ router.get("/", async (req, res) => {
         });
     }
 });
-
 
 module.exports = router;

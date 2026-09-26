@@ -15,6 +15,10 @@ const homeRoutes = require("./routes/homeRoutes");
 const playlistRoutes = require("./routes/playlistRoutes");
 const queueRoutes = require("./routes/queueRoutes");
 const suggestionRoutes = require("./routes/suggestionRoutes");
+const videoPosterRoutes = require("./routes/videoPosterRoutes");
+
+// Recently Played
+const recentlyPlayedRoutes = require("./routes/recentlyPlayedRoutes");
 
 // ===============================
 // ERROR MIDDLEWARE
@@ -89,6 +93,17 @@ app.use(
     suggestionRoutes
 );
 
+// Recently Played
+app.use(
+    "/api/recently-played",
+    recentlyPlayedRoutes
+);
+
+app.use(
+    "/api/video-posters",
+    videoPosterRoutes
+);
+
 // ===============================
 // ROOT ROUTE
 // ===============================
@@ -108,6 +123,7 @@ app.get("/api/health", (req, res) => {
     res.json({
         status: "OK",
         server: "Music PWA API",
+
         cloudinary:
             process.env.CLOUDINARY_CLOUD_NAME
                 ? "Configured"
@@ -120,7 +136,6 @@ app.get("/api/health", (req, res) => {
 // ===============================
 
 app.use(notFound);
-
 app.use(errorHandler);
 
 // ===============================
