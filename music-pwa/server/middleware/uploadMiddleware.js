@@ -1,247 +1,106 @@
 const multer = require("multer");
-const path = require("path");
-const fs = require("fs");
+const { CloudinaryStorage } = require("multer-storage-cloudinary");
+const cloudinary = require("cloudinary").v2;
 
-// ==========================================
-// UPLOAD DIRECTORIES
-// ==========================================
-
-const uploadsDir = path.join(
-    __dirname,
-    "../uploads"
-);
-
-const audioDir = path.join(
-    uploadsDir,
-    "audio"
-);
-
-const coverDir = path.join(
-    uploadsDir,
-    "covers"
-);
-
-const posterDir = path.join(
-    uploadsDir,
-    "posters"
-);
-
-// ==========================================
-// CREATE DIRECTORIES
-// ==========================================
-
-[
-    uploadsDir,
-    audioDir,
-    coverDir,
-    posterDir,
-].forEach((directory) => {
-    if (!fs.existsSync(directory)) {
-        fs.mkdirSync(directory, {
-            recursive: true,
-        });
-    }
+cloudinary.config({
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+    api_key: process.env.CLOUDINARY_API_KEY,
+    api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-// ==========================================
-// STORAGE
-// ==========================================
+console.log("Cloudinary configured:", {
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME ? "YES" : "NO",
+    api_key: process.env.CLOUDINARY_API_KEY ? "YES" : "NO",
+    api_secret: process.env.CLOUDINARY_API_SECRET ? "YES" : "NO",
+});
 
-const storage =
-    multer.diskStorage({
-        destination: (
-            req,
-            file,
-            cb
-        ) => {
-            console.log(
-                "Uploading field:",
-                file.fieldname
-            );
+const storage = new CloudinaryStorage({
+    cloudinary: cloudinary,
 
-            if (
-                file.fieldname ===
-                "audio"
-            ) {
-                console.log(
-                    "Saving audio to:",
-                    audioDir
-                );
+    params: async (req, file) => {
+        let folder = "music-pwa";
+        let resourceType = "image";
 
-                return cb(
-                    null,
-                    audioDir
-                );
-            }
+        if (file.fieldname === "audio") {
+            folder = "music-pwa/audio";
+            resourceType = "video";
+        }
 
-            if (
-                file.fieldname ===
-                "cover"
-            ) {
-                console.log(
-                    "Saving cover to:",
-                    coverDir
-                );
+        if (file.fieldname === "cover") {
+            folder = "music-pwa/covers";
+            resourceType = "image";
+        }
 
-                return cb(
-                    null,
-                    coverDir
-                );
-            }
+        if (file.fieldname === "image") {
+            folder = "music-pwa/posters";
+            resourceType = "image";
+        }
 
-            if (
-                file.fieldname ===
-                "image"
-            ) {
-                return cb(
-                    null,
-                    posterDir
-                );
-            }
+        if (file.fieldname === "profilePicture") {
+            folder = "music-pwa/profile";
+            resourceType = "image";
+        }
 
-            if (
-                file.fieldname ===
-                "profilePicture"
-            ) {
-                return cb(
-                    null,
-                    coverDir
-                );
-            }
+        return {
+            folder,
+            resource_type: resourceType,
+        };
+    },
+});
 
-            return cb(
-                new Error(
-                    `Invalid upload field: ${file.fieldname}`
-                )
-            );
-        },
+const fileFilter = (req, file, cb) => {
+    const audioTypes = [
+        "audio/mpeg",
+        "audio/mp3",
+        "audio/wav",
+        "audio/ogg",
+        "audio/mp4",
+        "audio/x-m4a",
+    ];
 
-        filename: (
-            req,
-            file,
-            cb
-        ) => {
-            const extension =
-                path
-                    .extname(
-                        file.originalname
-                    )
-                    .toLowerCase();
+    const imageTypes = [
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+    ];
 
-            const uniqueName =
-                Date.now() +
-                "-" +
-                Math.round(
-                    Math.random() *
-                    1e9
-                ) +
-                extension;
-
-            cb(
-                null,
-                uniqueName
-            );
-        },
-    });
-
-// ==========================================
-// FILE TYPES
-// ==========================================
-
-const audioTypes = [
-    "audio/mpeg",
-    "audio/mp3",
-    "audio/wav",
-    "audio/ogg",
-    "audio/mp4",
-    "audio/x-m4a",
-];
-
-const imageTypes = [
-    "image/jpeg",
-    "image/png",
-    "image/webp",
-];
-
-// ==========================================
-// FILE FILTER
-// ==========================================
-
-const fileFilter = (
-    req,
-    file,
-    cb
-) => {
-    if (
-        file.fieldname ===
-        "audio"
-    ) {
-        if (
-            audioTypes.includes(
-                file.mimetype
-            )
-        ) {
-            return cb(
-                null,
-                true
-            );
+    if (file.fieldname === "audio") {
+        if (audioTypes.includes(file.mimetype)) {
+            return cb(null, true);
         }
 
         return cb(
-            new Error(
-                "Only MP3, WAV, OGG or M4A audio files are allowed"
-            ),
+            new Error("Only MP3, WAV, OGG or M4A audio files are allowed"),
             false
         );
     }
 
     if (
-        file.fieldname ===
-        "cover" ||
-        file.fieldname ===
-        "image" ||
-        file.fieldname ===
-        "profilePicture"
+        file.fieldname === "cover" ||
+        file.fieldname === "image" ||
+        file.fieldname === "profilePicture"
     ) {
-        if (
-            imageTypes.includes(
-                file.mimetype
-            )
-        ) {
-            return cb(
-                null,
-                true
-            );
+        if (imageTypes.includes(file.mimetype)) {
+            return cb(null, true);
         }
 
         return cb(
-            new Error(
-                "Only JPG, PNG or WEBP images are allowed"
-            ),
+            new Error("Only JPG, PNG or WEBP images are allowed"),
             false
         );
     }
 
     return cb(
-        new Error(
-            `Invalid upload field: ${file.fieldname}`
-        ),
+        new Error(`Invalid upload field: ${file.fieldname}`),
         false
     );
 };
 
-// ==========================================
-// MULTER
-// ==========================================
-
 const upload = multer({
     storage,
     fileFilter,
-
     limits: {
-        fileSize:
-            50 * 1024 * 1024,
-
+        fileSize: 50 * 1024 * 1024,
         files: 2,
     },
 });

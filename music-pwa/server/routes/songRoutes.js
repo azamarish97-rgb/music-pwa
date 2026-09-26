@@ -1,6 +1,4 @@
 const express = require("express");
-const fs = require("fs");
-const path = require("path");
 
 const Like = require("../models/Like");
 const Song = require("../models/Song");
@@ -11,14 +9,95 @@ const {
 } = require("../middleware/authMiddleware");
 
 const upload = require("../middleware/uploadMiddleware");
+const cloudinary = require("cloudinary").v2;
 
 const router = express.Router();
 
 
-// =========================
+// ===============================
+// CLOUDINARY PUBLIC ID HELPER
+// ===============================
+
+const getCloudinaryPublicId = (url) => {
+    if (!url || !url.includes("res.cloudinary.com")) {
+        return null;
+    }
+
+    try {
+        const uploadIndex = url.indexOf("/upload/");
+
+        if (uploadIndex === -1) {
+            return null;
+        }
+
+        let publicId = url.substring(uploadIndex + 8);
+
+        const parts = publicId.split("/");
+
+        // Remove version like v1234567890
+        if (
+            parts[0]?.startsWith("v") &&
+            /^\d+$/.test(parts[0].substring(1))
+        ) {
+            parts.shift();
+        }
+
+        publicId = parts.join("/");
+
+        // Remove extension
+        publicId = publicId.replace(/\.[^/.]+$/, "");
+
+        return publicId;
+    } catch (error) {
+        console.error(
+            "Cloudinary public ID error:",
+            error
+        );
+
+        return null;
+    }
+};
+
+
+// ===============================
+// DELETE FILE FROM CLOUDINARY
+// ===============================
+
+const deleteFromCloudinary = async (
+    url,
+    resourceType = "image"
+) => {
+    try {
+        const publicId = getCloudinaryPublicId(url);
+
+        // Old local /uploads files
+        if (!publicId) {
+            return;
+        }
+
+        await cloudinary.uploader.destroy(
+            publicId,
+            {
+                resource_type: resourceType,
+            }
+        );
+
+        console.log(
+            `Cloudinary file deleted: ${publicId}`
+        );
+    } catch (error) {
+        console.error(
+            "Cloudinary delete error:",
+            error.message
+        );
+    }
+};
+
+
+// ===============================
 // GET ALL SONGS
 // PUBLIC
-// =========================
+// ===============================
 
 router.get("/", async (req, res) => {
     try {
@@ -32,7 +111,6 @@ router.get("/", async (req, res) => {
             });
 
         res.json(songs);
-
     } catch (error) {
         console.error(error);
 
@@ -43,72 +121,65 @@ router.get("/", async (req, res) => {
 });
 
 
-
 // ===============================
 // SEARCH SONGS
 // PUBLIC
 // ===============================
 
-router.get(
-    "/search",
-    async (req, res) => {
-        try {
-            const query =
-                req.query.q?.trim();
+router.get("/search", async (req, res) => {
+    try {
+        const query = req.query.q?.trim();
 
-            if (!query) {
-                return res.json([]);
-            }
-
-            const songs =
-                await Song.find({
-                    $or: [
-                        {
-                            title: {
-                                $regex: query,
-                                $options: "i",
-                            },
-                        },
-                        {
-                            artist: {
-                                $regex: query,
-                                $options: "i",
-                            },
-                        },
-                        {
-                            album: {
-                                $regex: query,
-                                $options: "i",
-                            },
-                        },
-                        {
-                            genre: {
-                                $regex: query,
-                                $options: "i",
-                            },
-                        },
-                    ],
-                })
-                    .populate(
-                        "uploadedBy",
-                        "username profilePicture"
-                    )
-                    .sort({
-                        createdAt: -1,
-                    });
-
-            res.json(songs);
-
-        } catch (error) {
-            console.error(error);
-
-            res.status(500).json({
-                message:
-                    "Search failed",
-            });
+        if (!query) {
+            return res.json([]);
         }
+
+        const songs = await Song.find({
+            $or: [
+                {
+                    title: {
+                        $regex: query,
+                        $options: "i",
+                    },
+                },
+                {
+                    artist: {
+                        $regex: query,
+                        $options: "i",
+                    },
+                },
+                {
+                    album: {
+                        $regex: query,
+                        $options: "i",
+                    },
+                },
+                {
+                    genre: {
+                        $regex: query,
+                        $options: "i",
+                    },
+                },
+            ],
+        })
+            .populate(
+                "uploadedBy",
+                "username profilePicture"
+            )
+            .sort({
+                createdAt: -1,
+            });
+
+        res.json(songs);
+    } catch (error) {
+        console.error(error);
+
+        res.status(500).json({
+            message: "Search failed",
+        });
     }
-);
+});
+
 
 // ===============================
 // GET SONGS BY ALBUM
@@ -122,24 +193,21 @@ router.get(
             const albumName =
                 req.params.albumName;
 
-            const songs =
-                await Song.find({
-                    album: {
-                        $regex:
-                            `^${albumName}$`,
-                        $options: "i",
-                    },
-                })
-                    .populate(
-                        "uploadedBy",
-                        "username profilePicture"
-                    )
-                    .sort({
-                        createdAt: -1,
-                    });
+            const songs = await Song.find({
+                album: {
+                    $regex: `^${albumName}$`,
+                    $options: "i",
+                },
+            })
+                .populate(
+                    "uploadedBy",
+                    "username profilePicture"
+                )
+                .sort({
+                    createdAt: -1,
+                });
 
             res.json(songs);
-
         } catch (error) {
             console.error(error);
 
@@ -150,6 +218,7 @@ router.get(
         }
     }
 );
+
 
 // ===============================
 // GET SONGS BY ARTIST
@@ -163,24 +232,21 @@ router.get(
             const artistName =
                 req.params.artistName;
 
-            const songs =
-                await Song.find({
-                    artist: {
-                        $regex:
-                            `^${artistName}$`,
-                        $options: "i",
-                    },
-                })
-                    .populate(
-                        "uploadedBy",
-                        "username profilePicture"
-                    )
-                    .sort({
-                        createdAt: -1,
-                    });
+            const songs = await Song.find({
+                artist: {
+                    $regex: `^${artistName}$`,
+                    $options: "i",
+                },
+            })
+                .populate(
+                    "uploadedBy",
+                    "username profilePicture"
+                )
+                .sort({
+                    createdAt: -1,
+                });
 
             res.json(songs);
-
         } catch (error) {
             console.error(error);
 
@@ -205,24 +271,21 @@ router.get(
             const genreName =
                 req.params.genreName;
 
-            const songs =
-                await Song.find({
-                    genre: {
-                        $regex:
-                            `^${genreName}$`,
-                        $options: "i",
-                    },
-                })
-                    .populate(
-                        "uploadedBy",
-                        "username profilePicture"
-                    )
-                    .sort({
-                        createdAt: -1,
-                    });
+            const songs = await Song.find({
+                genre: {
+                    $regex: `^${genreName}$`,
+                    $options: "i",
+                },
+            })
+                .populate(
+                    "uploadedBy",
+                    "username profilePicture"
+                )
+                .sort({
+                    createdAt: -1,
+                });
 
             res.json(songs);
-
         } catch (error) {
             console.error(error);
 
@@ -235,15 +298,15 @@ router.get(
 );
 
 
-
-// =========================
+// ===============================
 // UPLOAD SONG
 // LOGIN REQUIRED
-// =========================
+// ===============================
 
 router.post(
     "/upload",
     protect,
+
     upload.fields([
         {
             name: "audio",
@@ -254,6 +317,7 @@ router.post(
             maxCount: 1,
         },
     ]),
+
     async (req, res) => {
         try {
             const {
@@ -263,6 +327,7 @@ router.post(
                 genre,
             } = req.body;
 
+            // Check title
             if (!title || !artist) {
                 return res.status(400).json({
                     message:
@@ -270,6 +335,7 @@ router.post(
                 });
             }
 
+            // Check audio
             if (!req.files?.audio?.[0]) {
                 return res.status(400).json({
                     message:
@@ -283,53 +349,121 @@ router.post(
             const coverFile =
                 req.files.cover?.[0];
 
-            const audioUrl =
-                `/uploads/audio/${audioFile.filename}`;
+            // ===============================
+            // CLOUDINARY DEBUG
+            // ===============================
 
-            const coverUrl = coverFile
-                ? `/uploads/covers/${coverFile.filename}`
-                : "";
+            console.log(
+                "========== CLOUDINARY UPLOAD =========="
+            );
+
+            console.log(
+                "Audio URL:",
+                audioFile.path
+            );
+
+            console.log(
+                "Audio filename:",
+                audioFile.filename
+            );
+
+            console.log(
+                "Audio field:",
+                audioFile.fieldname
+            );
+
+            console.log(
+                "Cover URL:",
+                coverFile?.path || "No cover"
+            );
+
+            console.log(
+                "Cover filename:",
+                coverFile?.filename || "No cover"
+            );
+
+            console.log(
+                "========================================"
+            );
+
+
+            // ===============================
+            // CLOUDINARY URLS
+            // ===============================
+
+            const audioUrl =
+                audioFile.path;
+
+            const coverUrl =
+                coverFile
+                    ? coverFile.path
+                    : "";
+
+
+            // ===============================
+            // SAVE SONG TO MONGODB
+            // ===============================
 
             const song = await Song.create({
                 title,
                 artist,
+
                 album:
-                    album || "Unknown Album",
+                    album ||
+                    "Unknown Album",
+
                 genre:
-                    genre || "Unknown",
+                    genre ||
+                    "Unknown",
+
                 audioUrl,
+
                 coverUrl,
+
                 uploadedBy:
                     req.user.userId,
             });
 
+
+            // ===============================
+            // RESPONSE
+            // ===============================
+
             res.status(201).json({
                 message:
                     "Song uploaded successfully 🎵",
+
                 song,
             });
 
         } catch (error) {
-            console.error(error);
+            console.error(
+                "Song upload error:",
+                error
+            );
 
             res.status(500).json({
                 message:
                     "Song upload failed",
+
+                error:
+                    error.message,
             });
         }
     }
 );
 
 
-// =========================
+// ===============================
 // ADMIN DELETE ANY SONG
 // ADMIN ONLY
-// =========================
+// ===============================
 
 router.delete(
     "/admin/:id",
     protect,
     adminOnly,
+
     async (req, res) => {
         try {
             const song =
@@ -344,45 +478,30 @@ router.delete(
                 });
             }
 
-            // Delete audio file
+
+            // Delete audio from Cloudinary
             if (song.audioUrl) {
-                const audioPath =
-                    path.join(
-                        __dirname,
-                        "..",
-                        song.audioUrl
-                    );
-
-                if (
-                    fs.existsSync(audioPath)
-                ) {
-                    fs.unlinkSync(
-                        audioPath
-                    );
-                }
+                await deleteFromCloudinary(
+                    song.audioUrl,
+                    "video"
+                );
             }
 
-            // Delete cover file
+
+            // Delete cover from Cloudinary
             if (song.coverUrl) {
-                const coverPath =
-                    path.join(
-                        __dirname,
-                        "..",
-                        song.coverUrl
-                    );
-
-                if (
-                    fs.existsSync(coverPath)
-                ) {
-                    fs.unlinkSync(
-                        coverPath
-                    );
-                }
+                await deleteFromCloudinary(
+                    song.coverUrl,
+                    "image"
+                );
             }
 
+
+            // Delete MongoDB document
             await Song.findByIdAndDelete(
                 req.params.id
             );
+
 
             res.json({
                 message:
@@ -401,14 +520,15 @@ router.delete(
 );
 
 
-// =========================
+// ===============================
 // DELETE OWN SONG
 // ADMIN CAN ALSO DELETE
-// =========================
+// ===============================
 
 router.delete(
     "/:id",
     protect,
+
     async (req, res) => {
         try {
             const song =
@@ -423,12 +543,14 @@ router.delete(
                 });
             }
 
+
             const isOwner =
                 song.uploadedBy.toString() ===
                 req.user.userId;
 
             const isAdmin =
                 req.user.role === "admin";
+
 
             if (!isOwner && !isAdmin) {
                 return res.status(403).json({
@@ -437,45 +559,30 @@ router.delete(
                 });
             }
 
-            // Delete audio file
+
+            // Delete audio from Cloudinary
             if (song.audioUrl) {
-                const audioPath =
-                    path.join(
-                        __dirname,
-                        "..",
-                        song.audioUrl
-                    );
-
-                if (
-                    fs.existsSync(audioPath)
-                ) {
-                    fs.unlinkSync(
-                        audioPath
-                    );
-                }
+                await deleteFromCloudinary(
+                    song.audioUrl,
+                    "video"
+                );
             }
 
-            // Delete cover file
+
+            // Delete cover from Cloudinary
             if (song.coverUrl) {
-                const coverPath =
-                    path.join(
-                        __dirname,
-                        "..",
-                        song.coverUrl
-                    );
-
-                if (
-                    fs.existsSync(coverPath)
-                ) {
-                    fs.unlinkSync(
-                        coverPath
-                    );
-                }
+                await deleteFromCloudinary(
+                    song.coverUrl,
+                    "image"
+                );
             }
 
+
+            // Delete MongoDB document
             await Song.findByIdAndDelete(
                 req.params.id
             );
+
 
             res.json({
                 message:
@@ -493,6 +600,7 @@ router.delete(
     }
 );
 
+
 // ===============================
 // PLAY SONG
 // PUBLIC
@@ -505,11 +613,13 @@ router.post(
             const song =
                 await Song.findByIdAndUpdate(
                     req.params.id,
+
                     {
                         $inc: {
                             plays: 1,
                         },
                     },
+
                     {
                         new: true,
                     }
@@ -544,6 +654,7 @@ router.post(
     }
 );
 
+
 // ===============================
 // LIKE / UNLIKE SONG
 // LOGIN REQUIRED
@@ -552,6 +663,7 @@ router.post(
 router.post(
     "/:id/like",
     protect,
+
     async (req, res) => {
         try {
             const song =
@@ -566,54 +678,64 @@ router.post(
                 });
             }
 
+
             const existingLike =
                 await Like.findOne({
-                    user: req.user.userId,
-                    song: req.params.id,
+                    user:
+                        req.user.userId,
+
+                    song:
+                        req.params.id,
                 });
 
 
-            // =========================
             // UNLIKE
-            // =========================
-
             if (existingLike) {
                 await Like.findByIdAndDelete(
                     existingLike._id
                 );
 
-                song.likes = Math.max(
-                    0,
-                    song.likes - 1
-                );
+                song.likes =
+                    Math.max(
+                        0,
+                        song.likes - 1
+                    );
 
                 await song.save();
 
                 return res.json({
                     liked: false,
-                    likes: song.likes,
+
+                    likes:
+                        song.likes,
+
                     message:
                         "Song unliked",
                 });
             }
 
 
-            // =========================
             // LIKE
-            // =========================
-
             await Like.create({
-                user: req.user.userId,
-                song: req.params.id,
+                user:
+                    req.user.userId,
+
+                song:
+                    req.params.id,
             });
+
 
             song.likes += 1;
 
             await song.save();
 
+
             res.json({
                 liked: true,
-                likes: song.likes,
+
+                likes:
+                    song.likes,
+
                 message:
                     "Song liked ❤️",
             });
@@ -638,16 +760,21 @@ router.post(
 router.get(
     "/:id/like-status",
     protect,
+
     async (req, res) => {
         try {
             const like =
                 await Like.findOne({
-                    user: req.user.userId,
-                    song: req.params.id,
+                    user:
+                        req.user.userId,
+
+                    song:
+                        req.params.id,
                 });
 
             res.json({
-                liked: !!like,
+                liked:
+                    !!like,
             });
 
         } catch (error) {
@@ -662,7 +789,6 @@ router.get(
 );
 
 
-
 // ===============================
 // ADD TO RECENTLY PLAYED
 // LOGIN REQUIRED
@@ -671,6 +797,7 @@ router.get(
 router.post(
     "/:id/recently-played",
     protect,
+
     async (req, res) => {
         try {
             const song =
@@ -680,29 +807,47 @@ router.post(
 
             if (!song) {
                 return res.status(404).json({
-                    message: "Song not found",
+                    message:
+                        "Song not found",
                 });
             }
 
+
             const RecentlyPlayed =
-                require("../models/RecentlyPlayed");
+                require(
+                    "../models/RecentlyPlayed"
+                );
+
 
             await RecentlyPlayed.findOneAndUpdate(
                 {
-                    user: req.user.userId,
-                    song: req.params.id,
+                    user:
+                        req.user.userId,
+
+                    song:
+                        req.params.id,
                 },
+
                 {
-                    user: req.user.userId,
-                    song: req.params.id,
-                    playedAt: new Date(),
+                    user:
+                        req.user.userId,
+
+                    song:
+                        req.params.id,
+
+                    playedAt:
+                        new Date(),
                 },
+
                 {
                     upsert: true,
+
                     new: true,
+
                     setDefaultsOnInsert: true,
                 }
             );
+
 
             res.json({
                 message:
@@ -729,27 +874,38 @@ router.post(
 router.get(
     "/recently-played",
     protect,
+
     async (req, res) => {
         try {
             const RecentlyPlayed =
-                require("../models/RecentlyPlayed");
+                require(
+                    "../models/RecentlyPlayed"
+                );
+
 
             const songs =
                 await RecentlyPlayed.find({
-                    user: req.user.userId,
+                    user:
+                        req.user.userId,
                 })
+
                     .populate({
                         path: "song",
+
                         populate: {
                             path: "uploadedBy",
+
                             select:
                                 "username profilePicture",
                         },
                     })
+
                     .sort({
                         playedAt: -1,
                     })
+
                     .limit(50);
+
 
             res.json(songs);
 
@@ -765,7 +921,6 @@ router.get(
 );
 
 
-
 // ===============================
 // GET MY LIKED SONGS
 // LOGIN REQUIRED
@@ -774,27 +929,39 @@ router.get(
 router.get(
     "/liked",
     protect,
+
     async (req, res) => {
         try {
             const likedSongs =
                 await Like.find({
-                    user: req.user.userId,
+                    user:
+                        req.user.userId,
                 })
+
                     .populate({
                         path: "song",
+
                         populate: {
                             path: "uploadedBy",
+
                             select:
                                 "username profilePicture",
                         },
                     })
+
                     .sort({
                         createdAt: -1,
                     });
 
-            const songs = likedSongs
-                .map((like) => like.song)
-                .filter(Boolean);
+
+            const songs =
+                likedSongs
+                    .map(
+                        (like) =>
+                            like.song
+                    )
+                    .filter(Boolean);
+
 
             res.json(songs);
 
