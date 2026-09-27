@@ -11,11 +11,18 @@ import {
 } from "lucide-react";
 
 import { useNavigate } from "react-router-dom";
+
 import { useMusic } from "../context/MusicContext";
+
 import { useAuth } from "../context/AuthContext";
+
 import API_URL from "../api/api";
 
-function SongCard({ song, playlist = [] }) {
+function SongCard({
+    song,
+    playlist = [],
+    className = "",
+}) {
     const navigate = useNavigate();
 
     const {
@@ -29,15 +36,17 @@ function SongCard({ song, playlist = [] }) {
     const { token, isLoggedIn } = useAuth();
 
     const [liked, setLiked] = useState(false);
-    const [likeLoading, setLikeLoading] = useState(false);
+    const [likeLoading, setLikeLoading] =
+        useState(false);
 
-    const [playlists, setPlaylists] = useState([]);
-    const [showPlaylistModal, setShowPlaylistModal] = useState(false);
-    const [playlistLoading, setPlaylistLoading] = useState(false);
+    const [playlists, setPlaylists] =
+        useState([]);
 
-    // ==========================================
-    // IMAGE URL
-    // ==========================================
+    const [showPlaylistModal, setShowPlaylistModal] =
+        useState(false);
+
+    const [playlistLoading, setPlaylistLoading] =
+        useState(false);
 
     const getImageUrl = (url) => {
         if (!url) {
@@ -54,19 +63,14 @@ function SongCard({ song, playlist = [] }) {
         return `${API_URL}${url}`;
     };
 
-    // ==========================================
-    // CURRENT SONG
-    // ==========================================
-
     const isCurrentSong =
         currentSong?._id === song?._id;
 
-    // ==========================================
-    // PLAY / PAUSE
-    // ==========================================
+    /* =========================================================
+       PLAY SONG
+    ========================================================= */
 
     const handlePlay = async () => {
-        // Home / section playlist
         if (playlist.length > 0) {
             const songIndex = playlist.findIndex(
                 (item) => item._id === song._id
@@ -77,17 +81,17 @@ function SongCard({ song, playlist = [] }) {
                     playlist,
                     songIndex
                 );
+
                 return;
             }
         }
 
-        // Fallback
         await playSong(song);
     };
 
-    // ==========================================
-    // LIKE STATUS
-    // ==========================================
+    /* =========================================================
+       LOAD LIKE STATUS
+    ========================================================= */
 
     useEffect(() => {
         if (
@@ -135,9 +139,9 @@ function SongCard({ song, playlist = [] }) {
         isLoggedIn,
     ]);
 
-    // ==========================================
-    // LIKE SONG
-    // ==========================================
+    /* =========================================================
+       LIKE
+    ========================================================= */
 
     const handleLike = async () => {
         if (!isLoggedIn || !token) {
@@ -186,9 +190,9 @@ function SongCard({ song, playlist = [] }) {
         }
     };
 
-    // ==========================================
-    // LOAD PLAYLISTS
-    // ==========================================
+    /* =========================================================
+       PLAYLIST MODAL
+    ========================================================= */
 
     const openPlaylistModal = async () => {
         if (!isLoggedIn || !token) {
@@ -236,9 +240,9 @@ function SongCard({ song, playlist = [] }) {
         }
     };
 
-    // ==========================================
-    // ADD TO PLAYLIST
-    // ==========================================
+    /* =========================================================
+       ADD TO PLAYLIST
+    ========================================================= */
 
     const addToPlaylist = async (
         playlistId
@@ -283,17 +287,17 @@ function SongCard({ song, playlist = [] }) {
         }
     };
 
-    // ==========================================
-    // ADD TO QUEUE
-    // ==========================================
+    /* =========================================================
+       QUEUE
+    ========================================================= */
 
     const handleAddToQueue = () => {
         addToQueue(song);
     };
 
-    // ==========================================
-    // NAVIGATION
-    // ==========================================
+    /* =========================================================
+       ARTIST
+    ========================================================= */
 
     const openArtist = () => {
         if (!song.artist) {
@@ -307,6 +311,10 @@ function SongCard({ song, playlist = [] }) {
         );
     };
 
+    /* =========================================================
+       ALBUM
+    ========================================================= */
+
     const openAlbum = () => {
         if (!song.album) {
             return;
@@ -318,6 +326,10 @@ function SongCard({ song, playlist = [] }) {
             )}`
         );
     };
+
+    /* =========================================================
+       GENRE
+    ========================================================= */
 
     const openGenre = () => {
         if (!song.genre) {
@@ -331,27 +343,25 @@ function SongCard({ song, playlist = [] }) {
         );
     };
 
-    // ==========================================
-    // IMAGE
-    // ==========================================
-
     const imageUrl = getImageUrl(
         song.coverUrl
     );
 
     return (
         <>
-            {/* =====================================
+            {/* =================================================
                 SONG CARD
-            ===================================== */}
+            ================================================= */}
 
             <div
                 className={`
-                    group relative overflow-hidden
+                    group
+                    relative
+                    overflow-hidden
                     rounded-2xl
                     border
                     ${isCurrentSong
-                        ? "border-white/25 bg-zinc-800/90"
+                        ? "bg-zinc-800/90"
                         : "border-white/10 bg-zinc-900/90"
                     }
                     shadow-xl
@@ -361,22 +371,65 @@ function SongCard({ song, playlist = [] }) {
                     hover:border-white/20
                     hover:bg-zinc-800
                     hover:shadow-2xl
+                    ${className}
                 `}
+                style={
+                    isCurrentSong
+                        ? {
+                            borderColor:
+                                "var(--theme)",
+                            boxShadow:
+                                "0 0 25px var(--theme-glow)",
+                        }
+                        : {}
+                }
             >
-                {/* =================================
-                    CURRENT SONG INDICATOR
-                ================================= */}
+                {/* CURRENT SONG BADGE */}
 
                 {isCurrentSong && (
-                    <div className="absolute left-3 top-3 z-20 flex items-center gap-1.5 rounded-full border border-white/10 bg-black/70 px-2.5 py-1 text-[10px] font-medium text-white backdrop-blur-md">
+                    <div
+                        className="
+                            absolute
+                            left-3
+                            top-3
+                            z-20
+                            flex
+                            items-center
+                            gap-1.5
+                            rounded-full
+                            border
+                            px-2.5
+                            py-1
+                            text-[10px]
+                            font-medium
+                            text-white
+                            backdrop-blur-md
+                        "
+                        style={{
+                            backgroundColor:
+                                "rgba(0,0,0,0.72)",
+                            borderColor:
+                                "var(--theme-border)",
+                        }}
+                    >
                         <span
                             className={`
-                                h-1.5 w-1.5 rounded-full
+                                h-1.5
+                                w-1.5
+                                rounded-full
                                 ${isPlaying
-                                    ? "animate-pulse bg-white"
+                                    ? "animate-pulse"
                                     : "bg-zinc-500"
                                 }
                             `}
+                            style={
+                                isPlaying
+                                    ? {
+                                        backgroundColor:
+                                            "var(--theme)",
+                                    }
+                                    : {}
+                            }
                         />
 
                         {isPlaying
@@ -385,9 +438,9 @@ function SongCard({ song, playlist = [] }) {
                     </div>
                 )}
 
-                {/* =================================
-                    COVER
-                ================================= */}
+                {/* =================================================
+                    COVER IMAGE
+                ================================================= */}
 
                 <div className="relative aspect-square overflow-hidden bg-zinc-800">
                     {imageUrl ? (
@@ -397,8 +450,17 @@ function SongCard({ song, playlist = [] }) {
                                 song.title ||
                                 "Song"
                             }
-                            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                            onError={(event) => {
+                            className="
+                                h-full
+                                w-full
+                                object-cover
+                                transition
+                                duration-500
+                                group-hover:scale-105
+                            "
+                            onError={(
+                                event
+                            ) => {
                                 event.currentTarget.style.display =
                                     "none";
 
@@ -413,13 +475,14 @@ function SongCard({ song, playlist = [] }) {
                         />
                     ) : null}
 
-                    {/* IMAGE FALLBACK */}
-
                     <div
                         className={`
                             image-fallback
-                            absolute inset-0
-                            flex items-center justify-center
+                            absolute
+                            inset-0
+                            flex
+                            items-center
+                            justify-center
                             ${imageUrl
                                 ? "hidden"
                                 : ""
@@ -432,27 +495,60 @@ function SongCard({ song, playlist = [] }) {
                         />
                     </div>
 
-                    {/* IMAGE OVERLAY */}
+                    <div
+                        className="
+                            pointer-events-none
+                            absolute
+                            inset-0
+                            bg-gradient-to-t
+                            from-black/70
+                            via-transparent
+                            to-black/10
+                            opacity-60
+                            transition
+                            duration-300
+                            group-hover:opacity-90
+                        "
+                    />
 
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/10 opacity-60 transition duration-300 group-hover:opacity-90" />
-
-                    {/* MUSIC BADGE */}
-
-                    <div className="absolute bottom-3 left-3 flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-black/50 text-white/80 backdrop-blur-md">
+                    <div
+                        className="
+                            absolute
+                            bottom-3
+                            left-3
+                            flex
+                            h-8
+                            w-8
+                            items-center
+                            justify-center
+                            rounded-full
+                            border
+                            bg-black/50
+                            text-white/80
+                            backdrop-blur-md
+                        "
+                        style={{
+                            borderColor:
+                                "var(--theme-border)",
+                        }}
+                    >
                         <Music2 size={15} />
                     </div>
                 </div>
 
-                {/* =================================
-                    CONTENT
-                ================================= */}
+                {/* =================================================
+                    DETAILS
+                ================================================= */}
 
                 <div className="p-3">
-
-                    {/* TITLE */}
-
                     <h3
-                        className="truncate text-sm font-bold tracking-tight text-white"
+                        className="
+                            truncate
+                            text-sm
+                            font-bold
+                            tracking-tight
+                            text-white
+                        "
                         title={song.title}
                     >
                         {song.title}
@@ -462,9 +558,23 @@ function SongCard({ song, playlist = [] }) {
 
                     {song.artist && (
                         <button
-                            onClick={openArtist}
-                            className="mt-1 block max-w-full truncate text-left text-xs text-zinc-400 transition hover:text-white"
-                            title={song.artist}
+                            onClick={
+                                openArtist
+                            }
+                            className="
+                                mt-0.5
+                                block
+                                max-w-full
+                                truncate
+                                text-left
+                                text-[10px]
+                                text-zinc-400
+                                transition
+                                hover:text-white
+                            "
+                            title={
+                                song.artist
+                            }
                         >
                             {song.artist}
                         </button>
@@ -472,18 +582,37 @@ function SongCard({ song, playlist = [] }) {
 
                     {/* ALBUM + GENRE */}
 
-                    <div className="mt-2 flex items-center gap-1.5 overflow-hidden">
+                    <div className="mt-1.5 flex items-center gap-1 overflow-hidden">
                         {song.album && (
                             <button
                                 onClick={
                                     openAlbum
                                 }
-                                className="max-w-[55%] truncate rounded-md border border-white/5 bg-white/5 px-2 py-1 text-[10px] text-zinc-400 transition hover:border-white/10 hover:bg-white/10 hover:text-white"
+                                className="
+                                    max-w-[55%]
+                                    truncate
+                                    rounded-md
+                                    border
+                                    bg-white/5
+                                    px-1.5
+                                    py-0.5
+                                    text-[9px]
+                                    text-zinc-400
+                                    transition
+                                    hover:bg-white/10
+                                    hover:text-white
+                                "
+                                style={{
+                                    borderColor:
+                                        "var(--theme-border)",
+                                }}
                                 title={
                                     song.album
                                 }
                             >
-                                {song.album}
+                                {
+                                    song.album
+                                }
                             </button>
                         )}
 
@@ -492,46 +621,94 @@ function SongCard({ song, playlist = [] }) {
                                 onClick={
                                     openGenre
                                 }
-                                className="max-w-[45%] truncate rounded-md border border-white/5 bg-white/5 px-2 py-1 text-[10px] text-zinc-500 transition hover:border-white/10 hover:bg-white/10 hover:text-white"
+                                className="
+                                    max-w-[45%]
+                                    truncate
+                                    rounded-md
+                                    border
+                                    bg-white/5
+                                    px-1.5
+                                    py-0.5
+                                    text-[9px]
+                                    text-zinc-500
+                                    transition
+                                    hover:bg-white/10
+                                    hover:text-white
+                                "
+                                style={{
+                                    borderColor:
+                                        "var(--theme-border)",
+                                }}
                                 title={
                                     song.genre
                                 }
                             >
-                                {song.genre}
+                                {
+                                    song.genre
+                                }
                             </button>
                         )}
                     </div>
 
-                    {/* =================================
-                        ACTIONS
-                    ================================= */}
+                    {/* =================================================
+                        ACTION BUTTONS
+                    ================================================= */}
 
                     <div className="mt-3 w-full overflow-x-auto scrollbar-hide">
                         <div className="flex min-w-max items-center gap-1.5">
-
-                            {/* PLAY / PAUSE */}
+                            {/* PLAY */}
 
                             <button
                                 onClick={
                                     handlePlay
                                 }
-                                className="flex w-[140px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-white px-2 py-2.5 text-xs font-bold text-black shadow-lg transition-all hover:bg-zinc-200 active:scale-[0.97]"
+                                className="
+                                    flex
+                                    w-[112px]
+                                    shrink-0
+                                    items-center
+                                    justify-center
+                                    gap-2
+                                    rounded-lg
+                                    px-2
+                                    py-2
+                                    text-[15px]
+                                    font-bold
+                                    text-white
+                                    shadow-lg
+                                    transition-all
+                                    duration-200
+                                    hover:brightness-110
+                                    active:scale-[0.97]
+                                "
+                                style={{
+                                    backgroundColor:
+                                        "var(--theme)",
+                                    boxShadow:
+                                        "0 8px 25px var(--theme-glow)",
+                                }}
                             >
                                 {isCurrentSong &&
                                     isPlaying ? (
                                     <>
                                         <Pause
-                                            size={15}
+                                            size={
+                                                15
+                                            }
                                             fill="currentColor"
                                         />
+
                                         Pause
                                     </>
                                 ) : (
                                     <>
                                         <Play
-                                            size={15}
+                                            size={
+                                                15
+                                            }
                                             fill="currentColor"
                                         />
+
                                         Play
                                     </>
                                 )}
@@ -547,8 +724,12 @@ function SongCard({ song, playlist = [] }) {
                                     likeLoading
                                 }
                                 className={`
-                                    flex h-10 w-10 shrink-0
-                                    items-center justify-center
+                                    flex
+                                    h-10
+                                    w-10
+                                    shrink-0
+                                    items-center
+                                    justify-center
                                     rounded-xl
                                     border
                                     transition-all
@@ -574,13 +755,32 @@ function SongCard({ song, playlist = [] }) {
                                 />
                             </button>
 
-                            {/* ADD TO QUEUE */}
+                            {/* QUEUE */}
 
                             <button
                                 onClick={
                                     handleAddToQueue
                                 }
-                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-zinc-400 transition-all hover:bg-white/10 hover:text-white active:scale-95"
+                                className="
+                                    flex
+                                    h-10
+                                    w-10
+                                    shrink-0
+                                    items-center
+                                    justify-center
+                                    rounded-xl
+                                    border
+                                    bg-white/5
+                                    text-zinc-400
+                                    transition-all
+                                    hover:bg-white/10
+                                    hover:text-white
+                                    active:scale-95
+                                "
+                                style={{
+                                    borderColor:
+                                        "var(--theme-border)",
+                                }}
                                 title="Add to queue"
                             >
                                 <ListPlus
@@ -588,45 +788,93 @@ function SongCard({ song, playlist = [] }) {
                                 />
                             </button>
 
-                            {/* ADD TO PLAYLIST */}
+                            {/* PLAYLIST */}
 
                             <button
                                 onClick={
                                     openPlaylistModal
                                 }
-                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-zinc-400 transition-all hover:bg-white/10 hover:text-white active:scale-95"
+                                className="
+                                    flex
+                                    h-10
+                                    w-10
+                                    shrink-0
+                                    items-center
+                                    justify-center
+                                    rounded-xl
+                                    border
+                                    bg-white/5
+                                    text-zinc-400
+                                    transition-all
+                                    hover:bg-white/10
+                                    hover:text-white
+                                    active:scale-95
+                                "
+                                style={{
+                                    borderColor:
+                                        "var(--theme-border)",
+                                }}
                                 title="Add to playlist"
                             >
                                 <ListMusic
                                     size={17}
                                 />
                             </button>
-
                         </div>
                     </div>
                 </div>
             </div>
 
-            {/* =====================================
+            {/* =====================================================
                 PLAYLIST MODAL
-            ===================================== */}
+            ====================================================== */}
 
             {showPlaylistModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-
-                    <div className="w-full max-w-md overflow-hidden rounded-2xl border border-white/10 bg-zinc-900 shadow-2xl">
-
+                <div className="
+                    fixed
+                    inset-0
+                    z-50
+                    flex
+                    items-center
+                    justify-center
+                    bg-black/70
+                    p-4
+                    backdrop-blur-sm
+                ">
+                    <div className="
+                        w-full
+                        max-w-md
+                        overflow-hidden
+                        rounded-2xl
+                        border
+                        bg-zinc-900
+                        shadow-2xl
+                    "
+                        style={{
+                            borderColor:
+                                "var(--theme-border)",
+                        }}
+                    >
                         {/* MODAL HEADER */}
 
-                        <div className="flex items-center justify-between border-b border-white/10 px-4 py-4">
-
+                        <div className="
+                            flex
+                            items-center
+                            justify-between
+                            border-b
+                            border-white/10
+                            px-4
+                            py-4
+                        ">
                             <div className="min-w-0">
                                 <h2 className="font-semibold text-white">
                                     Add to playlist
                                 </h2>
 
                                 <p className="mt-1 truncate text-xs text-zinc-500">
-                                    {song.title}
+                                    {
+                                        song.title
+                                    }
                                 </p>
                             </div>
 
@@ -636,45 +884,71 @@ function SongCard({ song, playlist = [] }) {
                                         false
                                     )
                                 }
-                                className="rounded-lg p-2 text-zinc-400 transition hover:bg-white/10 hover:text-white"
+                                className="
+                                    rounded-lg
+                                    p-2
+                                    text-zinc-400
+                                    transition
+                                    hover:bg-white/10
+                                    hover:text-white
+                                "
                             >
                                 <X size={20} />
                             </button>
                         </div>
 
-                        {/* PLAYLIST LIST */}
+                        {/* PLAYLISTS */}
 
-                        <div className="max-h-80 overflow-y-auto p-3">
-
+                        <div className="
+                            max-h-80
+                            overflow-y-auto
+                            p-3
+                        ">
                             {playlistLoading ? (
-                                <div className="py-10 text-center text-sm text-zinc-500">
+                                <div className="
+                                    py-10
+                                    text-center
+                                    text-sm
+                                    text-zinc-500
+                                ">
                                     Loading
                                     playlists...
                                 </div>
                             ) : playlists.length ===
                                 0 ? (
-                                <div className="py-10 text-center">
-
+                                <div className="
+                                    py-10
+                                    text-center
+                                ">
                                     <ListMusic
                                         size={36}
-                                        className="mx-auto mb-3 text-zinc-600"
+                                        className="
+                                            mx-auto
+                                            mb-3
+                                            text-zinc-600
+                                        "
                                     />
 
-                                    <p className="text-sm text-zinc-400">
+                                    <p className="
+                                        text-sm
+                                        text-zinc-400
+                                    ">
                                         No playlists
                                         found
                                     </p>
 
-                                    <p className="mt-1 text-xs text-zinc-600">
+                                    <p className="
+                                        mt-1
+                                        text-xs
+                                        text-zinc-600
+                                    ">
                                         Create a
                                         playlist
                                         first
                                     </p>
-
                                 </div>
                             ) : (
                                 <div className="space-y-2">
-
                                     {playlists.map(
                                         (
                                             playlistItem
@@ -688,13 +962,35 @@ function SongCard({ song, playlist = [] }) {
                                                         playlistItem._id
                                                     )
                                                 }
-                                                className="flex w-full items-center gap-3 rounded-xl border border-white/5 bg-white/5 p-3 text-left transition hover:border-white/10 hover:bg-white/10"
+                                                className="
+                                                    flex
+                                                    w-full
+                                                    items-center
+                                                    gap-3
+                                                    rounded-xl
+                                                    border
+                                                    bg-white/5
+                                                    p-3
+                                                    text-left
+                                                    transition
+                                                    hover:bg-white/10
+                                                "
+                                                style={{
+                                                    borderColor:
+                                                        "var(--theme-border)",
+                                                }}
                                             >
-
-                                                {/* PLAYLIST COVER */}
-
-                                                <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-800">
-
+                                                <div className="
+                                                    flex
+                                                    h-11
+                                                    w-11
+                                                    shrink-0
+                                                    items-center
+                                                    justify-center
+                                                    overflow-hidden
+                                                    rounded-lg
+                                                    bg-zinc-800
+                                                ">
                                                     {playlistItem.coverUrl ? (
                                                         <img
                                                             src={getImageUrl(
@@ -703,30 +999,44 @@ function SongCard({ song, playlist = [] }) {
                                                             alt={
                                                                 playlistItem.name
                                                             }
-                                                            className="h-full w-full object-cover"
+                                                            className="
+                                                                h-full
+                                                                w-full
+                                                                object-cover
+                                                            "
                                                         />
                                                     ) : (
                                                         <ListMusic
                                                             size={
                                                                 20
                                                             }
-                                                            className="text-zinc-500"
+                                                            className="
+                                                                text-zinc-500
+                                                            "
                                                         />
                                                     )}
-
                                                 </div>
 
-                                                {/* PLAYLIST INFO */}
-
-                                                <div className="min-w-0 flex-1">
-
-                                                    <p className="truncate text-sm font-medium text-white">
+                                                <div className="
+                                                    min-w-0
+                                                    flex-1
+                                                ">
+                                                    <p className="
+                                                        truncate
+                                                        text-sm
+                                                        font-medium
+                                                        text-white
+                                                    ">
                                                         {
                                                             playlistItem.name
                                                         }
                                                     </p>
 
-                                                    <p className="mt-1 text-xs text-zinc-500">
+                                                    <p className="
+                                                        mt-1
+                                                        text-xs
+                                                        text-zinc-500
+                                                    ">
                                                         {
                                                             playlistItem
                                                                 .songs
@@ -735,16 +1045,12 @@ function SongCard({ song, playlist = [] }) {
                                                         }{" "}
                                                         songs
                                                     </p>
-
                                                 </div>
-
                                             </button>
                                         )
                                     )}
-
                                 </div>
                             )}
-
                         </div>
                     </div>
                 </div>

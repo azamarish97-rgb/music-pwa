@@ -12,6 +12,8 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useMusic } from "../context/MusicContext";
 
+import API_URL from "../api/api";
+
 function MySongs() {
     const navigate = useNavigate();
 
@@ -22,10 +24,16 @@ function MySongs() {
     const [loading, setLoading] = useState(true);
     const [deletingId, setDeletingId] = useState(null);
 
+    // ===============================
+    // FETCH MY SONGS
+    // ===============================
+
     const fetchMySongs = async () => {
         try {
+            setLoading(true);
+
             const response = await fetch(
-                "https://music-pwa-production.up.railway.app/api/user/my-songs",
+                `${API_URL}/api/user/my-songs`,
                 {
                     headers: {
                         Authorization: `Bearer ${token}`,
@@ -37,14 +45,17 @@ function MySongs() {
 
             if (!response.ok) {
                 throw new Error(
-                    data.message || "Failed to load songs"
+                    data.message ||
+                    "Failed to load songs"
                 );
             }
 
             setSongs(
                 Array.isArray(data)
                     ? data
-                    : data.songs || []
+                    : Array.isArray(data.songs)
+                        ? data.songs
+                        : []
             );
         } catch (error) {
             console.error(
@@ -56,11 +67,22 @@ function MySongs() {
         }
     };
 
+    // ===============================
+    // LOAD
+    // ===============================
+
     useEffect(() => {
-        if (token) {
-            fetchMySongs();
+        if (!token) {
+            setLoading(false);
+            return;
         }
+
+        fetchMySongs();
     }, [token]);
+
+    // ===============================
+    // DELETE SONG
+    // ===============================
 
     const handleDelete = async (songId) => {
         const confirmed = window.confirm(
@@ -75,10 +97,9 @@ function MySongs() {
 
         try {
             const response = await fetch(
-                `https://music-pwa-production.up.railway.app/api/songs/${songId}`,
+                `${API_URL}/api/songs/${songId}`,
                 {
                     method: "DELETE",
-
                     headers: {
                         Authorization: `Bearer ${token}`,
                     },
@@ -89,24 +110,25 @@ function MySongs() {
 
             if (!response.ok) {
                 throw new Error(
-                    data.message || "Delete failed"
+                    data.message ||
+                    "Delete failed"
                 );
             }
 
+            // Remove deleted song immediately
             setSongs((currentSongs) =>
                 currentSongs.filter(
                     (song) =>
                         song._id !== songId
                 )
             );
-
         } catch (error) {
             console.error(
                 "Delete song error:",
                 error
             );
 
-            alert(
+            window.alert(
                 error.message ||
                 "Failed to delete song."
             );
@@ -114,6 +136,29 @@ function MySongs() {
             setDeletingId(null);
         }
     };
+
+    // ===============================
+    // IMAGE URL
+    // ===============================
+
+    const getCoverUrl = (coverUrl) => {
+        if (!coverUrl) {
+            return "";
+        }
+
+        if (
+            coverUrl.startsWith("http://") ||
+            coverUrl.startsWith("https://")
+        ) {
+            return coverUrl;
+        }
+
+        return `${API_URL}${coverUrl}`;
+    };
+
+    // ===============================
+    // LOADING
+    // ===============================
 
     if (loading) {
         return (
@@ -125,20 +170,26 @@ function MySongs() {
         );
     }
 
+    // ===============================
+    // MAIN
+    // ===============================
+
     return (
         <div className="mx-auto max-w-4xl px-4 py-6 pb-28 md:px-8 md:py-10">
-
-            {/* HEADER */}
+            {/* ===============================
+                HEADER
+            =============================== */}
 
             <div className="mb-8">
-
                 <button
+                    type="button"
                     onClick={() =>
                         navigate("/profile")
                     }
-                    className="mb-5 flex items-center gap-2 text-sm text-gray-400 hover:text-white"
+                    className="mb-5 flex items-center gap-2 text-sm text-gray-400 transition hover:text-white"
                 >
                     <ArrowLeft size={18} />
+
                     Back to Profile
                 </button>
 
@@ -149,14 +200,14 @@ function MySongs() {
                 <p className="mt-2 text-sm text-gray-400">
                     Songs uploaded by you.
                 </p>
-
             </div>
 
-            {/* NO SONGS */}
+            {/* ===============================
+                NO SONGS
+            =============================== */}
 
             {songs.length === 0 && (
                 <div className="rounded-2xl border border-white/10 bg-zinc-950 p-8 text-center">
-
                     <Music
                         size={42}
                         className="mx-auto text-gray-600"
@@ -167,49 +218,48 @@ function MySongs() {
                     </h2>
 
                     <p className="mt-2 text-sm text-gray-500">
-                        Upload your first song to see it here.
+                        Upload your first song
+                        to see it here.
                     </p>
 
                     <button
+                        type="button"
                         onClick={() =>
                             navigate("/upload")
                         }
-                        className="mt-5 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-black hover:bg-gray-200"
+                        className="mt-5 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-black transition hover:bg-gray-200"
                     >
                         Upload Song
                     </button>
-
                 </div>
             )}
 
-            {/* SONG LIST */}
+            {/* ===============================
+                SONG LIST
+            =============================== */}
 
             {songs.length > 0 && (
                 <div className="space-y-4">
-
                     {songs.map((song) => (
-
                         <div
                             key={song._id}
                             className="rounded-2xl border border-white/10 bg-zinc-950 p-4"
                         >
-
                             <div className="flex items-center gap-4">
-
-                                {/* COVER */}
+                                {/* ===============================
+                                    COVER
+                                =============================== */}
 
                                 <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-zinc-800">
-
                                     {song.coverUrl ? (
                                         <img
-                                            src={
-                                                song.coverUrl.startsWith(
-                                                    "http"
-                                                )
-                                                    ? song.coverUrl
-                                                    : `https://music-pwa-production.up.railway.app${song.coverUrl}`
+                                            src={getCoverUrl(
+                                                song.coverUrl
+                                            )}
+                                            alt={
+                                                song.title ||
+                                                "Song cover"
                                             }
-                                            alt={song.title}
                                             className="h-full w-full object-cover"
                                         />
                                     ) : (
@@ -217,45 +267,53 @@ function MySongs() {
                                             🎵
                                         </div>
                                     )}
-
                                 </div>
 
-                                {/* SONG INFO */}
+                                {/* ===============================
+                                    SONG INFO
+                                =============================== */}
 
                                 <div className="min-w-0 flex-1">
-
                                     <h2 className="truncate font-semibold">
-                                        {song.title}
+                                        {song.title ||
+                                            "Untitled Song"}
                                     </h2>
 
                                     <p className="truncate text-sm text-gray-400">
-                                        {song.artist}
+                                        {song.artist ||
+                                            "Unknown Artist"}
                                     </p>
 
                                     <p className="truncate text-xs text-gray-500">
-                                        {song.album || "Unknown Album"}
+                                        {song.album ||
+                                            "Unknown Album"}
                                     </p>
-
-                                    {/* USERNAME */}
 
                                     <p className="mt-1 text-xs text-gray-600">
                                         Uploaded by{" "}
                                         <span className="text-gray-400">
-                                            {song.uploadedBy?.username ||
+                                            {song
+                                                .uploadedBy
+                                                ?.username ||
                                                 "You"}
                                         </span>
                                     </p>
-
                                 </div>
 
-                                {/* PLAY BUTTON */}
+                                {/* ===============================
+                                    PLAY BUTTON
+                                =============================== */}
 
                                 <button
+                                    type="button"
                                     onClick={() =>
                                         playSong(song)
                                     }
-                                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-black hover:scale-105"
+                                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-black transition hover:scale-105"
                                     title="Play"
+                                    aria-label={`Play ${song.title ||
+                                        "song"
+                                        }`}
                                 >
                                     <Play
                                         size={17}
@@ -263,18 +321,26 @@ function MySongs() {
                                     />
                                 </button>
 
-                                {/* DELETE BUTTON */}
+                                {/* ===============================
+                                    DELETE BUTTON
+                                =============================== */}
 
                                 <button
+                                    type="button"
                                     onClick={() =>
-                                        handleDelete(song._id)
+                                        handleDelete(
+                                            song._id
+                                        )
                                     }
                                     disabled={
                                         deletingId ===
                                         song._id
                                     }
-                                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-red-500/30 bg-red-500/10 text-red-400 transition hover:bg-red-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                                     title="Delete song"
+                                    aria-label={`Delete ${song.title ||
+                                        "song"
+                                        }`}
                                 >
                                     {deletingId ===
                                         song._id ? (
@@ -287,16 +353,11 @@ function MySongs() {
                                         />
                                     )}
                                 </button>
-
                             </div>
-
                         </div>
-
                     ))}
-
                 </div>
             )}
-
         </div>
     );
 }

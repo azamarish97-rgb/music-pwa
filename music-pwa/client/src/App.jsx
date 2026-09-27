@@ -34,6 +34,7 @@ import AdminUsers from "./pages/AdminUsers";
 import AdminSongs from "./pages/AdminSongs";
 import AdminPosters from "./pages/AdminPosters";
 import VideoPosters from "./pages/VideoPosters";
+import BulkUploadSongs from "./pages/BulkUploadSongs"; // apna sahi path daalo
 
 function App() {
   return (
@@ -213,6 +214,14 @@ function App() {
                   element={
                     <ProtectedRoute>
                       <VideoPosters />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/songs/bulk"
+                  element={
+                    <ProtectedRoute>
+                      <BulkUploadSongs />
                     </ProtectedRoute>
                   }
                 />

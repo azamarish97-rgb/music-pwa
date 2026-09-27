@@ -1,4 +1,8 @@
-import { useEffect, useState } from "react";
+import {
+    useEffect,
+    useRef,
+    useState,
+} from "react";
 
 console.log("🔥 NEW HOME.JSX LOADED");
 
@@ -12,9 +16,96 @@ import {
     Play,
     Pause,
     Video,
+    Volume2,
+    VolumeX,
+    Maximize,
 } from "lucide-react";
 
 import SongCard from "../components/SongCard";
+
+// ======================================================
+// LAZY SONG CARD
+// ======================================================
+
+function LazySongCard({
+    song,
+    playlist,
+    className = "",
+}) {
+    const cardRef = useRef(null);
+
+    const [shouldRender, setShouldRender] = useState(false);
+
+    useEffect(() => {
+        const element = cardRef.current;
+
+        if (!element) return;
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting) {
+                    setShouldRender(true);
+                } else {
+                    setShouldRender(false);
+                }
+            },
+            {
+                root: null,
+                rootMargin: "600px 0px",
+                threshold: 0,
+            }
+        );
+
+        observer.observe(element);
+
+        return () => {
+            observer.disconnect();
+        };
+    }, []);
+
+    return (
+        <div
+            ref={cardRef}
+            className={className}
+        >
+            {shouldRender ? (
+                <div className="transition-transform duration-200 active:scale-[0.98]">
+                    <SongCard
+                        song={song}
+                        playlist={playlist}
+                    />
+                </div>
+            ) : (
+                <div
+                    className="
+                        overflow-hidden
+                        rounded-2xl
+                        border
+                        bg-zinc-900
+                    "
+                    style={{
+                        borderColor: "var(--theme-border)",
+                    }}
+                >
+                    <div className="aspect-square animate-pulse bg-zinc-900" />
+
+                    <div className="space-y-2 p-3">
+                        <div className="h-4 rounded bg-zinc-800" />
+
+                        <div className="h-3 w-2/3 rounded bg-zinc-800" />
+
+                        <div
+                            className="h-9 rounded-lg"
+                            style={{
+                                backgroundColor: "var(--theme-soft)",
+                            }}
+                        />
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
 
 function Home() {
     const [homeData, setHomeData] = useState({
@@ -25,18 +116,25 @@ function Home() {
         videoPosters: [],
     });
 
+    // ==================================================
+    // ALL SONGS
+    // ==================================================
+
+    const [allSongs, setAllSongs] = useState([]);
+    const [allSongsLoading, setAllSongsLoading] = useState(true);
+    const [allSongsError, setAllSongsError] = useState("");
+
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+
     const [playingVideo, setPlayingVideo] = useState(null);
 
-    // ===============================
+    // ==================================================
     // IMAGE URL
-    // ===============================
+    // ==================================================
 
     const getImageUrl = (url) => {
-        if (!url) {
-            return "";
-        }
+        if (!url) return "";
 
         if (
             url.startsWith("http://") ||
@@ -48,14 +146,12 @@ function Home() {
         return `${API_URL}${url}`;
     };
 
-    // ===============================
+    // ==================================================
     // VIDEO URL
-    // ===============================
+    // ==================================================
 
     const getVideoUrl = (url) => {
-        if (!url) {
-            return "";
-        }
+        if (!url) return "";
 
         if (
             url.startsWith("http://") ||
@@ -67,9 +163,9 @@ function Home() {
         return `${API_URL}${url}`;
     };
 
-    // ===============================
+    // ==================================================
     // LOAD HOME DATA
-    // ===============================
+    // ==================================================
 
     useEffect(() => {
         const loadHome = async () => {
@@ -99,30 +195,29 @@ function Home() {
                 }
 
                 setHomeData({
-                    featured:
-                        Array.isArray(data.featured)
-                            ? data.featured
-                            : [],
+                    featured: Array.isArray(data.featured)
+                        ? data.featured
+                        : [],
 
-                    trending:
-                        Array.isArray(data.trending)
-                            ? data.trending
-                            : [],
+                    trending: Array.isArray(data.trending)
+                        ? data.trending
+                        : [],
 
-                    newReleases:
-                        Array.isArray(data.newReleases)
-                            ? data.newReleases
-                            : [],
+                    newReleases: Array.isArray(
+                        data.newReleases
+                    )
+                        ? data.newReleases
+                        : [],
 
-                    posters:
-                        Array.isArray(data.posters)
-                            ? data.posters
-                            : [],
+                    posters: Array.isArray(data.posters)
+                        ? data.posters
+                        : [],
 
-                    videoPosters:
-                        Array.isArray(data.videoPosters)
-                            ? data.videoPosters
-                            : [],
+                    videoPosters: Array.isArray(
+                        data.videoPosters
+                    )
+                        ? data.videoPosters
+                        : [],
                 });
             } catch (error) {
                 console.error(
@@ -142,20 +237,69 @@ function Home() {
         loadHome();
     }, []);
 
-    // ===============================
+    // ==================================================
+    // LOAD ALL SONGS
+    // ==================================================
+
+    useEffect(() => {
+        const loadAllSongs = async () => {
+            try {
+                setAllSongsLoading(true);
+                setAllSongsError("");
+
+                const response = await fetch(
+                    `${API_URL}/api/songs`
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.message ||
+                        "Failed to load songs"
+                    );
+                }
+
+                const songs = Array.isArray(data)
+                    ? data
+                    : Array.isArray(data.songs)
+                        ? data.songs
+                        : [];
+
+                console.log(
+                    "🎵 ALL SONGS:",
+                    songs.length
+                );
+
+                setAllSongs(songs);
+            } catch (error) {
+                console.error(
+                    "All songs load error:",
+                    error
+                );
+
+                setAllSongsError(
+                    error.message ||
+                    "Failed to load all songs"
+                );
+            } finally {
+                setAllSongsLoading(false);
+            }
+        };
+
+        loadAllSongs();
+    }, []);
+
+    // ==================================================
     // POSTER CLICK
-    // ===============================
+    // ==================================================
 
     const handlePosterClick = (poster) => {
-        if (!poster?.link) {
-            return;
-        }
+        if (!poster?.link) return;
 
         const link = poster.link.trim();
 
-        if (!link) {
-            return;
-        }
+        if (!link) return;
 
         if (
             link.startsWith("http://") ||
@@ -173,230 +317,1073 @@ function Home() {
         window.location.href = link;
     };
 
-    // ===============================
-    // VIDEO PLAY / PAUSE
-    // ===============================
+    // ==================================================
+    // VIDEO STATES
+    // ==================================================
 
-    const handleVideoPlay = (video) => {
-        if (!video?.videoUrl) {
-            return;
+    const [videoControlsVisible, setVideoControlsVisible] =
+        useState({});
+
+    const [videoPlaying, setVideoPlaying] =
+        useState({});
+
+    const [videoMuted, setVideoMuted] =
+        useState({});
+
+    const [videoProgress, setVideoProgress] =
+        useState({});
+
+    const [videoDuration, setVideoDuration] =
+        useState({});
+
+    const videoRefs = useRef({});
+    const videoControlTimers = useRef({});
+
+    // ==================================================
+    // VIDEO CONTROLS
+    // ==================================================
+
+    const showVideoControls = (id) => {
+        if (!id) return;
+
+        setVideoControlsVisible((prev) => ({
+            ...prev,
+            [id]: true,
+        }));
+
+        if (videoControlTimers.current[id]) {
+            clearTimeout(
+                videoControlTimers.current[id]
+            );
         }
 
-        setPlayingVideo(video._id);
+        videoControlTimers.current[id] =
+            setTimeout(() => {
+                const video =
+                    videoRefs.current[id];
+
+                if (video && !video.paused) {
+                    setVideoControlsVisible(
+                        (prev) => ({
+                            ...prev,
+                            [id]: false,
+                        })
+                    );
+                }
+            }, 1000);
     };
 
-    const handleVideoPause = () => {
-        setPlayingVideo(null);
-    };
-
-    // ===============================
+    // ==================================================
     // VIDEO SLIDER
-    // ===============================
+    // ==================================================
 
     const renderVideoPosters = () => {
         if (
-            !Array.isArray(homeData.videoPosters) ||
+            !Array.isArray(
+                homeData.videoPosters
+            ) ||
             homeData.videoPosters.length === 0
         ) {
             return null;
         }
 
+        const formatTime = (seconds) => {
+            if (!Number.isFinite(seconds)) {
+                return "0:00";
+            }
+
+            const mins = Math.floor(
+                seconds / 60
+            );
+
+            const secs = Math.floor(
+                seconds % 60
+            );
+
+            return `${mins}:${secs
+                .toString()
+                .padStart(2, "0")}`;
+        };
+
+        const handlePlayVideo = async (video) => {
+            if (
+                !video?._id ||
+                !video?.videoUrl
+            ) {
+                return;
+            }
+
+            // Stop all other videos
+            Object.entries(
+                videoRefs.current
+            ).forEach(
+                ([id, videoEl]) => {
+                    if (
+                        id !== video._id &&
+                        videoEl
+                    ) {
+                        videoEl.pause();
+                    }
+                }
+            );
+
+            setPlayingVideo(video._id);
+
+            setVideoPlaying((prev) => ({
+                ...prev,
+                [video._id]: true,
+            }));
+
+            setVideoControlsVisible(
+                (prev) => ({
+                    ...prev,
+                    [video._id]: true,
+                })
+            );
+
+            const videoEl =
+                videoRefs.current[
+                video._id
+                ];
+
+            if (videoEl) {
+                try {
+                    await videoEl.play();
+                } catch (error) {
+                    console.error(
+                        "Video play error:",
+                        error
+                    );
+                }
+            }
+
+            showVideoControls(video._id);
+        };
+
+        const togglePlayPause = async (
+            video
+        ) => {
+            const videoEl =
+                videoRefs.current[
+                video._id
+                ];
+
+            if (!videoEl) return;
+
+            showVideoControls(video._id);
+
+            if (videoEl.paused) {
+                try {
+                    await videoEl.play();
+
+                    setPlayingVideo(
+                        video._id
+                    );
+
+                    setVideoPlaying(
+                        (prev) => ({
+                            ...prev,
+                            [video._id]:
+                                true,
+                        })
+                    );
+                } catch (error) {
+                    console.error(
+                        "Play error:",
+                        error
+                    );
+                }
+            } else {
+                videoEl.pause();
+
+                setVideoPlaying(
+                    (prev) => ({
+                        ...prev,
+                        [video._id]:
+                            false,
+                    })
+                );
+
+                setVideoControlsVisible(
+                    (prev) => ({
+                        ...prev,
+                        [video._id]:
+                            true,
+                    })
+                );
+            }
+        };
+
+        const toggleMute = (video) => {
+            const videoEl =
+                videoRefs.current[
+                video._id
+                ];
+
+            const newMuted =
+                !videoMuted[
+                video._id
+                ];
+
+            if (videoEl) {
+                videoEl.muted = newMuted;
+            }
+
+            setVideoMuted((prev) => ({
+                ...prev,
+                [video._id]:
+                    newMuted,
+            }));
+
+            showVideoControls(video._id);
+        };
+
+        const handleSeek = (
+            video,
+            value
+        ) => {
+            const videoEl =
+                videoRefs.current[
+                video._id
+                ];
+
+            if (!videoEl) return;
+
+            const newTime =
+                Number(value);
+
+            videoEl.currentTime =
+                newTime;
+
+            setVideoProgress(
+                (prev) => ({
+                    ...prev,
+                    [video._id]:
+                        newTime,
+                })
+            );
+
+            showVideoControls(
+                video._id
+            );
+        };
+
+        const toggleFullscreen =
+            async (video) => {
+                const videoEl =
+                    videoRefs.current[
+                    video._id
+                    ];
+
+                if (!videoEl) return;
+
+                try {
+                    if (
+                        document.fullscreenElement
+                    ) {
+                        await document.exitFullscreen();
+                    } else {
+                        await videoEl.requestFullscreen();
+                    }
+                } catch (error) {
+                    console.error(
+                        "Fullscreen error:",
+                        error
+                    );
+                }
+
+                showVideoControls(
+                    video._id
+                );
+            };
+
         return (
-
-
-            
-            <section className="mb-12">
+            <section className="mt-10">
                 {/* SECTION HEADER */}
-                <div className="mb-5 flex items-end justify-between gap-4">
+
+                <div className="mb-4 flex items-center justify-between px-1">
                     <div className="flex items-center gap-3">
-                        {/* Icon */}
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-fuchsia-400/20 bg-gradient-to-br from-fuchsia-500/20 to-violet-500/10 shadow-lg shadow-fuchsia-500/10">
+                        <div
+                            className="
+                                flex h-10 w-10
+                                items-center justify-center
+                                rounded-2xl
+                                border
+                                shadow-lg
+                            "
+                            style={{
+                                background:
+                                    "var(--theme-soft)",
+                                borderColor:
+                                    "var(--theme-border)",
+                                boxShadow:
+                                    "0 8px 25px var(--theme-glow)",
+                            }}
+                        >
                             <Video
-                                size={20}
-                                className="text-fuchsia-300"
+                                size={21}
+                                style={{
+                                    color:
+                                        "var(--theme)",
+                                }}
                             />
                         </div>
 
-                        {/* Title */}
                         <div>
-                            <div className="flex items-center gap-2">
-                                <h2 className="text-xl font-black tracking-tight text-white">
-                                    Video Highlights
-                                </h2>
+                            <h2 className="text-xl font-bold text-white sm:text-2xl">
+                                Video Highlights
+                            </h2>
 
-                                <span className="rounded-full bg-fuchsia-400/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-fuchsia-300">
-                                    HD
-                                </span>
-                            </div>
-
-                            <p className="mt-1 text-sm text-zinc-500">
-                                Watch the latest music videos
+                            <p className="mt-0.5 text-xs text-gray-400">
+                                Watch music videos &
+                                highlights
                             </p>
                         </div>
+
+                        <span
+                            className="
+                                hidden
+                                rounded-full
+                                border
+                                px-2.5 py-1
+                                text-[10px]
+                                font-semibold
+                                sm:flex
+                            "
+                            style={{
+                                background:
+                                    "var(--theme-soft)",
+                                borderColor:
+                                    "var(--theme-border)",
+                                color:
+                                    "var(--theme-light)",
+                            }}
+                        >
+                            HD
+                        </span>
                     </div>
 
-                    {/* Video Count */}
-                    <div className="hidden items-center gap-2 rounded-full border border-fuchsia-400/10 bg-fuchsia-400/5 px-3 py-2 text-xs font-semibold text-fuchsia-200 sm:flex">
-                        <Video size={13} />
+                    <span
+                        className="text-xs"
+                        style={{
+                            color:
+                                "var(--theme-light)",
+                        }}
+                    >
                         {homeData.videoPosters.length} videos
-                    </div>
+                    </span>
                 </div>
 
                 {/* VIDEO SLIDER */}
-                <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide snap-x snap-mandatory">
-                    {homeData.videoPosters.map((video) => {
-                        const isPlaying = playingVideo === video._id;
 
-                        return (
-                            <div
-                                key={video._id}
-                                className="
-                        group relative
-                        min-w-[88%]
-                        snap-start
-                        overflow-hidden
-                        rounded-[24px]
-                        border border-fuchsia-400/10
-                        bg-gradient-to-br
-                        from-[#171225]
-                        via-[#11101c]
-                        to-[#0d0d14]
-                        shadow-xl
-                        shadow-black/30
-                        transition-all duration-300
-                        hover:-translate-y-1
-                        hover:border-fuchsia-400/25
-                        hover:shadow-2xl
-                        hover:shadow-fuchsia-500/10
-                        sm:min-w-[62%]
-                        md:min-w-[46%]
-                        lg:min-w-[32%]
+                <div
+                    className="
+                        flex gap-4
+                        overflow-x-auto
+                        snap-x snap-mandatory
+                        pb-4
+                        scrollbar-hide
+                        overscroll-x-contain
                     "
-                            >
-                                {/* VIDEO / THUMBNAIL */}
-                                <div className="relative aspect-video overflow-hidden bg-black">
-                                    {isPlaying ? (
-                                        <video
-                                            src={getVideoUrl(video.videoUrl)}
-                                            poster={getImageUrl(video.thumbnailUrl)}
-                                            className="h-full w-full object-cover"
-                                            controls
-                                            autoPlay
-                                            playsInline
-                                            onPause={() =>
-                                                setPlayingVideo(null)
-                                            }
-                                            onEnded={() =>
-                                                setPlayingVideo(null)
-                                            }
-                                        />
-                                    ) : (
-                                        <>
-                                            {/* Thumbnail */}
-                                            <img
-                                                src={getImageUrl(video.thumbnailUrl)}
-                                                alt={
-                                                    video.title ||
-                                                    "Music video"
-                                                }
-                                                className="
-                                        h-full w-full object-cover
-                                        transition duration-700
-                                        group-hover:scale-105
+                >
+                    {homeData.videoPosters.map(
+                        (video, index) => {
+                            const id =
+                                video?._id;
+
+                            if (!id) return null;
+
+                            const isPlaying =
+                                videoPlaying[
+                                id
+                                ] === true;
+
+                            const isMuted =
+                                videoMuted[
+                                id
+                                ] === true;
+
+                            const progress =
+                                videoProgress[
+                                id
+                                ] || 0;
+
+                            const duration =
+                                videoDuration[
+                                id
+                                ] || 0;
+
+                            const controlsVisible =
+                                videoControlsVisible[
+                                id
+                                ] !== false;
+
+                            return (
+                                <div
+                                    key={
+                                        id ||
+                                        index
+                                    }
+                                    className="
+                                        snap-start
+                                        shrink-0
+                                        w-[88vw]
+                                        sm:w-[500px]
+                                        lg:w-[600px]
                                     "
-                                            />
+                                >
+                                    {/* VIDEO CARD */}
 
-                                            {/* Cinematic Overlay */}
-                                            <div className="absolute inset-0 bg-gradient-to-t from-[#09070f] via-black/20 to-black/10" />
+                                    <div
+                                        className="
+                                            group
+                                            relative
+                                            aspect-video
+                                            overflow-hidden
+                                            rounded-3xl
+                                            border
+                                            bg-black
+                                            shadow-2xl
+                                        "
+                                        style={{
+                                            borderColor:
+                                                "var(--theme-border)",
+                                            boxShadow:
+                                                "0 15px 50px var(--theme-glow)",
+                                        }}
+                                        onClick={() => {
+                                            if (
+                                                isPlaying
+                                            ) {
+                                                showVideoControls(
+                                                    id
+                                                );
+                                            } else {
+                                                handlePlayVideo(
+                                                    video
+                                                );
+                                            }
+                                        }}
+                                    >
+                                        {isPlaying ? (
+                                            <>
+                                                <video
+                                                    ref={(
+                                                        el
+                                                    ) => {
+                                                        videoRefs.current[
+                                                            id
+                                                        ] =
+                                                            el;
+                                                    }}
+                                                    src={getVideoUrl(
+                                                        video.videoUrl
+                                                    )}
+                                                    poster={getImageUrl(
+                                                        video.thumbnailUrl
+                                                    )}
+                                                    autoPlay
+                                                    playsInline
+                                                    muted={
+                                                        isMuted
+                                                    }
+                                                    className="
+                                                        h-full
+                                                        w-full
+                                                        object-cover
+                                                    "
+                                                    onLoadedMetadata={(
+                                                        e
+                                                    ) => {
+                                                        const duration =
+                                                            e
+                                                                .currentTarget
+                                                                ?.duration;
 
-                                            {/* Purple Glow */}
-                                            <div className="absolute -left-10 -top-10 h-32 w-32 rounded-full bg-fuchsia-500/20 blur-3xl transition duration-500 group-hover:bg-fuchsia-500/30" />
+                                                        if (
+                                                            !Number.isFinite(
+                                                                duration
+                                                            )
+                                                        ) {
+                                                            return;
+                                                        }
 
-                                            {/* TOP BADGE */}
-                                            <div className="absolute left-3 top-3">
-                                                <div className="flex items-center gap-1.5 rounded-full border border-white/10 bg-black/55 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur-xl">
-                                                    <span className="h-1.5 w-1.5 rounded-full bg-fuchsia-400" />
-                                                    Music Video
-                                                </div>
-                                            </div>
+                                                        setVideoDuration(
+                                                            (
+                                                                prev
+                                                            ) => ({
+                                                                ...prev,
+                                                                [id]:
+                                                                    duration,
+                                                            })
+                                                        );
+                                                    }}
+                                                    onTimeUpdate={(
+                                                        e
+                                                    ) => {
+                                                        const currentTime =
+                                                            e
+                                                                .currentTarget
+                                                                ?.currentTime;
 
-                                            {/* PLAY BUTTON */}
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    handleVideoPlay(video)
-                                                }
-                                                className="
-                                        absolute left-1/2 top-1/2
-                                        flex h-14 w-14
-                                        -translate-x-1/2
-                                        -translate-y-1/2
-                                        items-center justify-center
-                                        rounded-full
-                                        border border-white/30
-                                        bg-white
-                                        text-black
-                                        shadow-2xl
-                                        shadow-fuchsia-500/20
-                                        transition-all duration-300
-                                        group-hover:scale-110
-                                        hover:bg-fuchsia-50
-                                        active:scale-95
-                                    "
-                                                aria-label="Play video"
-                                            >
-                                                <Play
-                                                    size={22}
-                                                    fill="currentColor"
-                                                    className="ml-1"
+                                                        if (
+                                                            !Number.isFinite(
+                                                                currentTime
+                                                            )
+                                                        ) {
+                                                            return;
+                                                        }
+
+                                                        setVideoProgress(
+                                                            (
+                                                                prev
+                                                            ) => ({
+                                                                ...prev,
+                                                                [id]:
+                                                                    currentTime,
+                                                            })
+                                                        );
+                                                    }}
+                                                    onPlay={() => {
+                                                        setVideoPlaying(
+                                                            (
+                                                                prev
+                                                            ) => ({
+                                                                ...prev,
+                                                                [id]:
+                                                                    true,
+                                                            })
+                                                        );
+
+                                                        setPlayingVideo(
+                                                            id
+                                                        );
+
+                                                        showVideoControls(
+                                                            id
+                                                        );
+                                                    }}
+                                                    onPause={() => {
+                                                        setVideoPlaying(
+                                                            (
+                                                                prev
+                                                            ) => ({
+                                                                ...prev,
+                                                                [id]:
+                                                                    false,
+                                                            })
+                                                        );
+
+                                                        setVideoControlsVisible(
+                                                            (
+                                                                prev
+                                                            ) => ({
+                                                                ...prev,
+                                                                [id]:
+                                                                    true,
+                                                            })
+                                                        );
+                                                    }}
+                                                    onEnded={() => {
+                                                        setVideoPlaying(
+                                                            (
+                                                                prev
+                                                            ) => ({
+                                                                ...prev,
+                                                                [id]:
+                                                                    false,
+                                                            })
+                                                        );
+
+                                                        setPlayingVideo(
+                                                            null
+                                                        );
+
+                                                        setVideoProgress(
+                                                            (
+                                                                prev
+                                                            ) => ({
+                                                                ...prev,
+                                                                [id]:
+                                                                    0,
+                                                            })
+                                                        );
+
+                                                        setVideoControlsVisible(
+                                                            (
+                                                                prev
+                                                            ) => ({
+                                                                ...prev,
+                                                                [id]:
+                                                                    true,
+                                                            })
+                                                        );
+                                                    }}
+                                                    onError={(
+                                                        e
+                                                    ) => {
+                                                        console.error(
+                                                            "Video load error:",
+                                                            e
+                                                        );
+                                                    }}
                                                 />
-                                            </button>
 
-                                            {/* BOTTOM CONTENT OVER IMAGE */}
-                                            <div className="absolute inset-x-0 bottom-0 p-4">
-                                                <div className="flex items-center justify-between">
-                                                    <span className="text-[11px] font-semibold text-white/80">
-                                                        Watch now
-                                                    </span>
+                                                {/* DARK OVERLAY */}
 
-                                                    <div className="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-black/40 text-white backdrop-blur-md">
-                                                        <Play
-                                                            size={12}
-                                                            fill="currentColor"
+                                                <div
+                                                    className="
+                                                        pointer-events-none
+                                                        absolute inset-0
+                                                        bg-gradient-to-t
+                                                        from-black/70
+                                                        via-transparent
+                                                        to-black/20
+                                                    "
+                                                />
+
+                                                {/* PLAYING BADGE */}
+
+                                                <div className="absolute left-3 top-3 z-20">
+                                                    <div
+                                                        className="
+                                                            flex
+                                                            items-center
+                                                            gap-2
+                                                            rounded-full
+                                                            border
+                                                            bg-black/50
+                                                            px-3 py-1.5
+                                                            text-[11px]
+                                                            font-semibold
+                                                            text-white
+                                                            backdrop-blur-md
+                                                        "
+                                                        style={{
+                                                            borderColor:
+                                                                "var(--theme-border)",
+                                                        }}
+                                                    >
+                                                        <span
+                                                            className="
+                                                                h-2 w-2
+                                                                animate-pulse
+                                                                rounded-full
+                                                            "
+                                                            style={{
+                                                                backgroundColor:
+                                                                    "var(--theme)",
+                                                            }}
                                                         />
+
+                                                        Playing
                                                     </div>
                                                 </div>
-                                            </div>
-                                        </>
-                                    )}
-                                </div>
 
-                                {/* CARD INFO */}
-                                {(video.title || video.subtitle) && (
-                                    <div className="px-4 py-3">
-                                        {video.title && (
-                                            <h3 className="truncate text-base font-bold tracking-tight text-white">
-                                                {video.title}
-                                            </h3>
-                                        )}
+                                                {/* CENTER BUTTON */}
 
-                                        {video.subtitle && (
-                                            <p className="mt-0.5 truncate text-xs text-zinc-500">
-                                                {video.subtitle}
-                                            </p>
+                                                {!controlsVisible && (
+                                                    <button
+                                                        onClick={(
+                                                            e
+                                                        ) => {
+                                                            e.stopPropagation();
+
+                                                            showVideoControls(
+                                                                id
+                                                            );
+                                                        }}
+                                                        className="
+                                                            absolute
+                                                            inset-0
+                                                            m-auto
+                                                            flex
+                                                            h-14 w-14
+                                                            items-center
+                                                            justify-center
+                                                            rounded-full
+                                                            border
+                                                            bg-black/40
+                                                            text-white
+                                                            opacity-0
+                                                            backdrop-blur-md
+                                                            transition
+                                                            group-hover:opacity-100
+                                                        "
+                                                        style={{
+                                                            borderColor:
+                                                                "var(--theme-border)",
+                                                        }}
+                                                    >
+                                                        <Play
+                                                            size={
+                                                                25
+                                                            }
+                                                            fill="white"
+                                                        />
+                                                    </button>
+                                                )}
+
+                                                {/* CONTROLS */}
+
+                                                {controlsVisible && (
+                                                    <div
+                                                        className="
+                                                            absolute
+                                                            bottom-0
+                                                            left-0
+                                                            right-0
+                                                            z-30
+                                                            bg-gradient-to-t
+                                                            from-black/90
+                                                            via-black/50
+                                                            to-transparent
+                                                            p-3
+                                                        "
+                                                        onClick={(
+                                                            e
+                                                        ) => {
+                                                            e.stopPropagation();
+                                                        }}
+                                                    >
+                                                        {/* PROGRESS */}
+
+                                                        <input
+                                                            type="range"
+                                                            min="0"
+                                                            max={
+                                                                duration ||
+                                                                0
+                                                            }
+                                                            step="0.1"
+                                                            value={
+                                                                progress
+                                                            }
+                                                            onChange={(
+                                                                e
+                                                            ) => {
+                                                                handleSeek(
+                                                                    video,
+                                                                    e
+                                                                        .target
+                                                                        .value
+                                                                );
+                                                            }}
+                                                            className="
+                                                                mb-2
+                                                                h-1
+                                                                w-full
+                                                                cursor-pointer
+                                                            "
+                                                            style={{
+                                                                accentColor:
+                                                                    "var(--theme)",
+                                                            }}
+                                                        />
+
+                                                        {/* CONTROL ROW */}
+
+                                                        <div className="flex items-center gap-2">
+                                                            <button
+                                                                onClick={(
+                                                                    e
+                                                                ) => {
+                                                                    e.stopPropagation();
+
+                                                                    togglePlayPause(
+                                                                        video
+                                                                    );
+                                                                }}
+                                                                className="
+                                                                    flex
+                                                                    h-9 w-9
+                                                                    items-center
+                                                                    justify-center
+                                                                    rounded-full
+                                                                    bg-white/15
+                                                                    text-white
+                                                                    backdrop-blur-md
+                                                                    transition
+                                                                    hover:bg-white/25
+                                                                "
+                                                            >
+                                                                {isPlaying ? (
+                                                                    <Pause
+                                                                        size={
+                                                                            17
+                                                                        }
+                                                                        fill="white"
+                                                                    />
+                                                                ) : (
+                                                                    <Play
+                                                                        size={
+                                                                            17
+                                                                        }
+                                                                        fill="white"
+                                                                    />
+                                                                )}
+                                                            </button>
+
+                                                            <button
+                                                                onClick={(
+                                                                    e
+                                                                ) => {
+                                                                    e.stopPropagation();
+
+                                                                    toggleMute(
+                                                                        video
+                                                                    );
+                                                                }}
+                                                                className="
+                                                                    flex
+                                                                    h-9 w-9
+                                                                    items-center
+                                                                    justify-center
+                                                                    rounded-full
+                                                                    bg-white/15
+                                                                    text-white
+                                                                    backdrop-blur-md
+                                                                    transition
+                                                                    hover:bg-white/25
+                                                                "
+                                                            >
+                                                                {isMuted ? (
+                                                                    <VolumeX
+                                                                        size={
+                                                                            17
+                                                                        }
+                                                                    />
+                                                                ) : (
+                                                                    <Volume2
+                                                                        size={
+                                                                            17
+                                                                        }
+                                                                    />
+                                                                )}
+                                                            </button>
+
+                                                            <span className="ml-1 text-[11px] text-white/80">
+                                                                {formatTime(
+                                                                    progress
+                                                                )}
+                                                                {" / "}
+                                                                {formatTime(
+                                                                    duration
+                                                                )}
+                                                            </span>
+
+                                                            <button
+                                                                onClick={(
+                                                                    e
+                                                                ) => {
+                                                                    e.stopPropagation();
+
+                                                                    toggleFullscreen(
+                                                                        video
+                                                                    );
+                                                                }}
+                                                                className="
+                                                                    ml-auto
+                                                                    flex
+                                                                    h-9 w-9
+                                                                    items-center
+                                                                    justify-center
+                                                                    rounded-full
+                                                                    bg-white/15
+                                                                    text-white
+                                                                    backdrop-blur-md
+                                                                    transition
+                                                                    hover:bg-white/25
+                                                                "
+                                                            >
+                                                                <Maximize
+                                                                    size={
+                                                                        17
+                                                                    }
+                                                                />
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </>
+                                        ) : (
+                                            <>
+                                                {/* THUMBNAIL */}
+
+                                                <img
+                                                    src={getImageUrl(
+                                                        video.thumbnailUrl
+                                                    )}
+                                                    alt={
+                                                        video.title ||
+                                                        "Music video"
+                                                    }
+                                                    className="
+                                                        h-full
+                                                        w-full
+                                                        object-cover
+                                                        transition
+                                                        duration-700
+                                                        group-hover:scale-105
+                                                    "
+                                                    loading="lazy"
+                                                />
+
+                                                {/* OVERLAY */}
+
+                                                <div
+                                                    className="
+                                                        absolute inset-0
+                                                        bg-gradient-to-t
+                                                        from-black/90
+                                                        via-black/20
+                                                        to-black/10
+                                                    "
+                                                />
+
+                                                {/* BADGE */}
+
+                                                <div className="absolute left-3 top-3">
+                                                    <span
+                                                        className="
+                                                            rounded-full
+                                                            border
+                                                            bg-black/50
+                                                            px-3 py-1.5
+                                                            text-[10px]
+                                                            font-semibold
+                                                            text-white
+                                                            backdrop-blur-md
+                                                        "
+                                                        style={{
+                                                            borderColor:
+                                                                "var(--theme-border)",
+                                                        }}
+                                                    >
+                                                        MUSIC VIDEO
+                                                    </span>
+                                                </div>
+
+                                                {/* PLAY */}
+
+                                                <button
+                                                    onClick={(
+                                                        e
+                                                    ) => {
+                                                        e.stopPropagation();
+
+                                                        handlePlayVideo(
+                                                            video
+                                                        );
+                                                    }}
+                                                    className="
+                                                        absolute
+                                                        inset-0
+                                                        m-auto
+                                                        flex
+                                                        h-16 w-16
+                                                        items-center
+                                                        justify-center
+                                                        rounded-full
+                                                        shadow-2xl
+                                                        transition
+                                                        duration-300
+                                                        hover:scale-110
+                                                    "
+                                                    style={{
+                                                        backgroundColor:
+                                                            "var(--theme)",
+                                                        color:
+                                                            "white",
+                                                        boxShadow:
+                                                            "0 0 35px var(--theme-glow)",
+                                                    }}
+                                                >
+                                                    <Play
+                                                        size={
+                                                            27
+                                                        }
+                                                        fill="currentColor"
+                                                        className="ml-1"
+                                                    />
+                                                </button>
+
+                                                {/* WATCH NOW */}
+
+                                                <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between">
+                                                    <div>
+                                                        <p className="text-sm font-semibold text-white">
+                                                            Watch
+                                                            now
+                                                        </p>
+
+                                                        <p className="text-[11px] text-white/60">
+                                                            Tap to
+                                                            play
+                                                            video
+                                                        </p>
+                                                    </div>
+
+                                                    <div
+                                                        className="
+                                                            rounded-full
+                                                            border
+                                                            px-3 py-1.5
+                                                            text-[10px]
+                                                            text-white
+                                                            backdrop-blur-md
+                                                        "
+                                                        style={{
+                                                            background:
+                                                                "var(--theme-soft)",
+                                                            borderColor:
+                                                                "var(--theme-border)",
+                                                        }}
+                                                    >
+                                                        HD
+                                                    </div>
+                                                </div>
+                                            </>
                                         )}
                                     </div>
-                                )}
-                            </div>
-                        );
-                    })}
+
+                                    {/* VIDEO INFO */}
+
+                                    <div className="mt-3 px-1">
+                                        <h3
+                                            className="
+                                                truncate
+                                                text-sm
+                                                font-semibold
+                                                sm:text-base
+                                            "
+                                            style={{
+                                                color:
+                                                    "var(--theme-light)",
+                                            }}
+                                        >
+                                            {video.title ||
+                                                "Untitled Video"}
+                                        </h3>
+
+                                        <p className="mt-1 truncate text-xs text-gray-500">
+                                            {video.artist ||
+                                                video.description ||
+                                                "Music video"}
+                                        </p>
+                                    </div>
+                                </div>
+                            );
+                        }
+                    )}
                 </div>
             </section>
         );
     };
-    // ===============================
-    // SECTION
-    // ===============================
+
+    // ==================================================
+    // SONG SECTION
+    // ==================================================
 
     const renderSection = ({
         title,
@@ -404,11 +1391,7 @@ function Home() {
         songs,
         icon,
     }) => {
-        if (!songs?.length) {
-            return null;
-        }
-
-        // 5 songs per group
+        if (!songs?.length) return null;
 
         const songGroups = Array.from(
             {
@@ -425,18 +1408,42 @@ function Home() {
 
         return (
             <section className="mb-14">
-                {/* ===============================
-                    SECTION HEADER
-                =============================== */}
+                {/* HEADER */}
 
                 <div className="mb-5 flex items-end justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
                         {/* ICON */}
 
-                        <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-white/10 to-white/[0.03] shadow-lg shadow-black/20">
+                        <div
+                            className="
+                                relative
+                                flex h-11 w-11
+                                shrink-0
+                                items-center
+                                justify-center
+                                overflow-hidden
+                                rounded-2xl
+                                border
+                                shadow-lg
+                            "
+                            style={{
+                                borderColor:
+                                    "var(--theme-border)",
+                                background:
+                                    "var(--theme-soft)",
+                                boxShadow:
+                                    "0 8px 25px var(--theme-glow)",
+                            }}
+                        >
                             <div className="absolute inset-0 bg-white/[0.03]" />
 
-                            <div className="relative">
+                            <div
+                                className="relative"
+                                style={{
+                                    color:
+                                        "var(--theme)",
+                                }}
+                            >
                                 {icon}
                             </div>
                         </div>
@@ -449,7 +1456,25 @@ function Home() {
                                     {title}
                                 </h2>
 
-                                <span className="hidden rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-zinc-500 sm:inline-block">
+                                <span
+                                    className="
+                                        hidden
+                                        rounded-full
+                                        border
+                                        px-2 py-0.5
+                                        text-[10px]
+                                        font-medium
+                                        sm:inline-block
+                                    "
+                                    style={{
+                                        borderColor:
+                                            "var(--theme-border)",
+                                        background:
+                                            "var(--theme-soft)",
+                                        color:
+                                            "var(--theme-light)",
+                                    }}
+                                >
                                     {songs.length}
                                 </span>
                             </div>
@@ -462,9 +1487,29 @@ function Home() {
                         </div>
                     </div>
 
-                    {/* SONG COUNT */}
+                    {/* COUNT */}
 
-                    <div className="hidden shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-zinc-500 sm:flex">
+                    <div
+                        className="
+                            hidden
+                            shrink-0
+                            items-center
+                            gap-1.5
+                            rounded-full
+                            border
+                            px-3 py-1.5
+                            text-xs
+                            sm:flex
+                        "
+                        style={{
+                            borderColor:
+                                "var(--theme-border)",
+                            background:
+                                "var(--theme-soft)",
+                            color:
+                                "var(--theme-light)",
+                        }}
+                    >
                         <span>
                             {songs.length} songs
                         </span>
@@ -473,13 +1518,14 @@ function Home() {
                     </div>
                 </div>
 
-                {/* ===============================
-                    SONG GROUPS
-                =============================== */}
+                {/* SONG GROUPS */}
 
                 <div className="space-y-6">
                     {songGroups.map(
-                        (group, groupIndex) => (
+                        (
+                            group,
+                            groupIndex
+                        ) => (
                             <div
                                 key={groupIndex}
                                 className="space-y-5"
@@ -492,6 +1538,7 @@ function Home() {
                                         gap-3
                                         overflow-x-auto
                                         pb-1
+                                        pr-4
                                         scrollbar-hide
                                         overscroll-x-contain
                                         snap-x
@@ -500,44 +1547,50 @@ function Home() {
                                 >
                                     {group.map(
                                         (song) => (
-                                            <div
+                                            <LazySongCard
                                                 key={
                                                     song._id
                                                 }
+                                                song={
+                                                    song
+                                                }
+                                                playlist={
+                                                    songs
+                                                }
                                                 className="
-                                                    w-[calc((100%-12px)/2)]
+                                                    w-[42%]
                                                     shrink-0
                                                     snap-start
                                                 "
-                                            >
-                                                <div className="transition-transform duration-200 active:scale-[0.98]">
-                                                    <SongCard
-                                                        song={
-                                                            song
-                                                        }
-                                                        playlist={
-                                                            songs
-                                                        }
-                                                    />
-                                                </div>
-                                            </div>
+                                            />
                                         )
                                     )}
                                 </div>
 
-                                {/* ===============================
-                                    POSTER AFTER 5 SONGS
-                                =============================== */}
+                                {/* POSTER */}
 
-                                {homeData
-                                    .posters
-                                    .length > 0 &&
+                                {homeData.posters.length >
+                                    0 &&
                                     groupIndex <
                                     songGroups.length -
                                     1 && (
-                                        <div className="group relative overflow-hidden rounded-3xl border border-white/10 bg-zinc-900 shadow-2xl shadow-black/30">
-                                            {/* POSTER */}
-
+                                        <div
+                                            className="
+                                                group
+                                                relative
+                                                overflow-hidden
+                                                rounded-3xl
+                                                border
+                                                bg-zinc-900
+                                                shadow-2xl
+                                            "
+                                            style={{
+                                                borderColor:
+                                                    "var(--theme-border)",
+                                                boxShadow:
+                                                    "0 15px 50px var(--theme-glow)",
+                                            }}
+                                        >
                                             <button
                                                 onClick={() =>
                                                     handlePosterClick(
@@ -587,15 +1640,9 @@ function Home() {
                                                     />
                                                 </div>
 
-                                                {/* DARK GRADIENT */}
-
                                                 <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
 
-                                                {/* SIDE GRADIENT */}
-
                                                 <div className="absolute inset-0 bg-gradient-to-r from-black/40 via-transparent to-transparent" />
-
-                                                {/* POSTER CONTENT */}
 
                                                 <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6">
                                                     {homeData
@@ -644,9 +1691,16 @@ function Home() {
                                                 </div>
                                             </button>
 
-                                            {/* POSTER BORDER GLOW */}
-
-                                            <div className="pointer-events-none absolute inset-0 rounded-3xl ring-1 ring-inset ring-white/5" />
+                                            <div
+                                                className="
+                                                    pointer-events-none
+                                                    absolute inset-0
+                                                    rounded-3xl
+                                                    ring-1
+                                                    ring-inset
+                                                    ring-white/5
+                                                "
+                                            />
                                         </div>
                                     )}
                             </div>
@@ -657,23 +1711,48 @@ function Home() {
         );
     };
 
-    // ===============================
-    // LOADING
-    // ===============================
+    // ==================================================
+    // ALL SONGS
+    // ==================================================
 
-    if (loading) {
-        return (
-            <main className="min-h-screen bg-black px-4 py-6 text-white sm:px-6">
-                <div className="mx-auto max-w-7xl">
-                    {/* HEADER SKELETON */}
+    const renderAllSongs = () => {
+        if (allSongsLoading) {
+            return (
+                <section className="mb-14">
+                    <div className="mb-5 flex items-center gap-3">
+                        <div
+                            className="
+                                flex h-11 w-11
+                                items-center justify-center
+                                rounded-2xl
+                                border
+                            "
+                            style={{
+                                borderColor:
+                                    "var(--theme-border)",
+                                background:
+                                    "var(--theme-soft)",
+                            }}
+                        >
+                            <Music2
+                                size={19}
+                                style={{
+                                    color:
+                                        "var(--theme)",
+                                }}
+                            />
+                        </div>
 
-                    <div className="mb-8">
-                        <div className="h-8 w-48 animate-pulse rounded-lg bg-zinc-800" />
+                        <div>
+                            <h2 className="text-lg font-black text-white sm:text-xl">
+                                All Songs
+                            </h2>
 
-                        <div className="mt-3 h-4 w-72 animate-pulse rounded bg-zinc-900" />
+                            <p className="mt-1 text-xs text-zinc-500 sm:text-sm">
+                                Loading all music...
+                            </p>
+                        </div>
                     </div>
-
-                    {/* CARD SKELETON */}
 
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                         {Array.from({
@@ -681,7 +1760,16 @@ function Home() {
                         }).map((_, index) => (
                             <div
                                 key={index}
-                                className="overflow-hidden rounded-2xl border border-white/5 bg-zinc-900"
+                                className="
+                                    overflow-hidden
+                                    rounded-2xl
+                                    border
+                                    bg-zinc-900
+                                "
+                                style={{
+                                    borderColor:
+                                        "var(--theme-border)",
+                                }}
                             >
                                 <div className="aspect-square animate-pulse bg-zinc-800" />
 
@@ -690,7 +1778,245 @@ function Home() {
 
                                     <div className="h-3 w-2/3 animate-pulse rounded bg-zinc-800" />
 
-                                    <div className="h-9 animate-pulse rounded-lg bg-zinc-800" />
+                                    <div
+                                        className="h-9 animate-pulse rounded-lg"
+                                        style={{
+                                            backgroundColor:
+                                                "var(--theme-soft)",
+                                        }}
+                                    />
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+            );
+        }
+
+        if (allSongsError) {
+            return (
+                <section className="mb-14">
+                    <div
+                        className="
+                            rounded-2xl
+                            border
+                            p-6
+                            text-center
+                        "
+                        style={{
+                            borderColor:
+                                "rgba(239,68,68,.2)",
+                            background:
+                                "rgba(239,68,68,.05)",
+                        }}
+                    >
+                        <Music2
+                            size={28}
+                            className="mx-auto text-red-400"
+                        />
+
+                        <p className="mt-3 text-sm text-red-300">
+                            {allSongsError}
+                        </p>
+
+                        <button
+                            type="button"
+                            onClick={() =>
+                                window.location.reload()
+                            }
+                            className="
+                                mt-4
+                                rounded-lg
+                                bg-white
+                                px-4 py-2
+                                text-sm
+                                font-semibold
+                                text-black
+                            "
+                        >
+                            Try again
+                        </button>
+                    </div>
+                </section>
+            );
+        }
+
+        if (!allSongs.length) {
+            return null;
+        }
+
+        return (
+            <section className="mb-14">
+                {/* HEADER */}
+
+                <div className="mb-5 flex items-end justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                        <div
+                            className="
+                                relative
+                                flex h-11 w-11
+                                shrink-0
+                                items-center
+                                justify-center
+                                overflow-hidden
+                                rounded-2xl
+                                border
+                                shadow-lg
+                            "
+                            style={{
+                                borderColor:
+                                    "var(--theme-border)",
+                                background:
+                                    "var(--theme-soft)",
+                                boxShadow:
+                                    "0 8px 25px var(--theme-glow)",
+                            }}
+                        >
+                            <Music2
+                                size={19}
+                                style={{
+                                    color:
+                                        "var(--theme)",
+                                }}
+                            />
+                        </div>
+
+                        <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                                <h2 className="truncate text-lg font-black tracking-tight text-white sm:text-xl">
+                                    All Songs
+                                </h2>
+
+                                <span
+                                    className="
+                                        hidden
+                                        rounded-full
+                                        border
+                                        px-2 py-0.5
+                                        text-[10px]
+                                        font-medium
+                                        sm:inline-block
+                                    "
+                                    style={{
+                                        borderColor:
+                                            "var(--theme-border)",
+                                        background:
+                                            "var(--theme-soft)",
+                                        color:
+                                            "var(--theme-light)",
+                                    }}
+                                >
+                                    {allSongs.length}
+                                </span>
+                            </div>
+
+                            <p className="mt-1 truncate text-xs text-zinc-500 sm:text-sm">
+                                All music on the platform
+                            </p>
+                        </div>
+                    </div>
+
+                    <div
+                        className="
+                            hidden
+                            shrink-0
+                            items-center
+                            gap-1.5
+                            rounded-full
+                            border
+                            px-3 py-1.5
+                            text-xs
+                            sm:flex
+                        "
+                        style={{
+                            borderColor:
+                                "var(--theme-border)",
+                            background:
+                                "var(--theme-soft)",
+                            color:
+                                "var(--theme-light)",
+                        }}
+                    >
+                        <span>
+                            {allSongs.length} songs
+                        </span>
+
+                        <ChevronRight size={14} />
+                    </div>
+                </div>
+
+                {/* ALL SONG GRID */}
+
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                    {allSongs.map(
+                        (song) => (
+                            <LazySongCard
+                                key={song._id}
+                                song={song}
+                                playlist={allSongs}
+                            />
+                        )
+                    )}
+                </div>
+            </section>
+        );
+    };
+
+    // ==================================================
+    // LOADING
+    // ==================================================
+
+    if (loading) {
+        return (
+            <main className="min-h-screen bg-black px-4 py-6 text-white sm:px-6">
+                <div className="mx-auto max-w-7xl">
+                    <div className="mb-8">
+                        <div
+                            className="
+                                h-8 w-48
+                                animate-pulse
+                                rounded-lg
+                            "
+                            style={{
+                                backgroundColor:
+                                    "var(--theme-soft)",
+                            }}
+                        />
+
+                        <div className="mt-3 h-4 w-72 animate-pulse rounded bg-zinc-900" />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                        {Array.from({
+                            length: 6,
+                        }).map((_, index) => (
+                            <div
+                                key={index}
+                                className="
+                                    overflow-hidden
+                                    rounded-2xl
+                                    border
+                                    bg-zinc-900
+                                "
+                                style={{
+                                    borderColor:
+                                        "var(--theme-border)",
+                                }}
+                            >
+                                <div className="aspect-square animate-pulse bg-zinc-800" />
+
+                                <div className="space-y-2 p-3">
+                                    <div className="h-4 animate-pulse rounded bg-zinc-800" />
+
+                                    <div className="h-3 w-2/3 animate-pulse rounded bg-zinc-800" />
+
+                                    <div
+                                        className="h-9 animate-pulse rounded-lg"
+                                        style={{
+                                            backgroundColor:
+                                                "var(--theme-soft)",
+                                        }}
+                                    />
                                 </div>
                             </div>
                         ))}
@@ -700,9 +2026,9 @@ function Home() {
         );
     }
 
-    // ===============================
+    // ==================================================
     // ERROR
-    // ===============================
+    // ==================================================
 
     if (error) {
         return (
@@ -724,7 +2050,20 @@ function Home() {
                         onClick={() =>
                             window.location.reload()
                         }
-                        className="mt-5 rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-zinc-200"
+                        className="
+                            mt-5
+                            rounded-lg
+                            px-5 py-2.5
+                            text-sm
+                            font-semibold
+                            text-white
+                        "
+                        style={{
+                            backgroundColor:
+                                "var(--theme)",
+                            boxShadow:
+                                "0 0 25px var(--theme-glow)",
+                        }}
                     >
                         Try again
                     </button>
@@ -733,64 +2072,215 @@ function Home() {
         );
     }
 
-    // ===============================
+    // ==================================================
     // MAIN
-    // ===============================
+    // ==================================================
 
     return (
         <main className="min-h-screen bg-black text-white">
             <div className="mx-auto max-w-7xl px-4 py-6 pb-32 sm:px-6 lg:px-8">
-                {/* ===============================
+                {/* ==================================================
                     PAGE HEADER
-                =============================== */}
+                   ================================================== */}
 
                 <header
-                    className="relative mb-8 overflow-hidden rounded-3xl border border-white/10 bg-zinc-950 bg-cover bg-center shadow-2xl"
+                    className="
+                        group
+                        relative
+                        mb-8
+                        h-[190px]
+                        overflow-hidden
+                        rounded-3xl
+                        border
+                        bg-zinc-950
+                        bg-cover
+                        bg-center
+                        shadow-2xl
+                        sm:h-[210px]
+                    "
                     style={{
                         backgroundImage:
                             "url('https://static.vecteezy.com/system/resources/previews/037/044/052/non_2x/ai-generated-studio-shot-of-black-headphones-over-music-note-explosion-background-with-empty-space-for-text-photo.jpg')",
+                        borderColor:
+                            "var(--theme-border)",
+                        boxShadow:
+                            "0 20px 60px var(--theme-glow)",
                     }}
                 >
-                    {/* DARK OVERLAY */}
+                    {/* IMAGE OVERLAY */}
 
-                    <div className="absolute inset-0 bg-black/70" />
+                    <div className="absolute inset-0 bg-black/25" />
 
-                    {/* GRADIENT */}
+                    {/* LEFT DARKNESS */}
 
-                    <div className="absolute inset-0 bg-gradient-to-r from-black via-black/70 to-black/30" />
+                    <div
+                        className="
+                            absolute inset-0
+                            bg-gradient-to-r
+                            from-black/90
+                            via-black/55
+                            to-transparent
+                        "
+                    />
+
+                    {/* BOTTOM SHADOW */}
+
+                    <div
+                        className="
+                            absolute inset-x-0
+                            bottom-0 h-20
+                            bg-gradient-to-t
+                            from-black/50
+                            to-transparent
+                        "
+                    />
+
+                    {/* THEME GLOW */}
+
+                    <div
+                        className="
+                            absolute
+                            -right-20
+                            -top-20
+                            h-52 w-52
+                            rounded-full
+                            blur-3xl
+                        "
+                        style={{
+                            background:
+                                "var(--theme-glow)",
+                        }}
+                    />
 
                     {/* CONTENT */}
 
-                    <div className="relative z-10 px-6 py-7 sm:px-10 sm:py-9">
-                        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.25em] text-zinc-300">
-                            Your Music Space
-                        </p>
+                    <div
+                        className="
+                            relative z-10
+                            flex h-full
+                            items-center
+                            px-5 py-5
+                            sm:px-8
+                        "
+                    >
+                        <div className="max-w-xl">
+                            {/* LABEL */}
 
-                        <h1 className="text-3xl font-black tracking-tight text-white sm:text-5xl">
-                            Discover
+                            <div className="mb-2 flex items-center gap-2">
+                                <span
+                                    className="
+                                        flex h-6 w-6
+                                        items-center justify-center
+                                        rounded-full
+                                        border
+                                        text-xs
+                                        backdrop-blur-md
+                                    "
+                                    style={{
+                                        background:
+                                            "var(--theme-soft)",
+                                        borderColor:
+                                            "var(--theme-border)",
+                                    }}
+                                >
+                                    🎧
+                                </span>
 
-                            <span className="ml-2 bg-gradient-to-r from-white to-zinc-400 bg-clip-text text-transparent">
-                                Your Sound 🎧
-                            </span>
-                        </h1>
+                                <p className="text-[9px] font-semibold uppercase tracking-[0.25em] text-zinc-300">
+                                    Your Music Space
+                                </p>
+                            </div>
 
-                        <p className="mt-2 max-w-lg text-sm leading-5 text-zinc-300">
-                            Discover trending tracks,
-                            fresh releases and music
-                            made for your mood.
-                        </p>
+                            {/* TITLE */}
+
+                            <h1 className="text-2xl font-black leading-tight tracking-tight text-white sm:text-4xl">
+                                Discover
+
+                                <span
+                                    className="
+                                        ml-2
+                                        bg-gradient-to-r
+                                        from-white
+                                        via-zinc-200
+                                        to-zinc-500
+                                        bg-clip-text
+                                        text-transparent
+                                    "
+                                >
+                                    Your Sound 🎧
+                                </span>
+                            </h1>
+
+                            {/* DESCRIPTION */}
+
+                            <p className="mt-1.5 max-w-md text-xs leading-5 text-zinc-300 sm:text-sm">
+                                Discover trending tracks,
+                                fresh releases and music
+                                made for your mood.
+                            </p>
+
+                            {/* SLIDER INDICATOR */}
+
+                            <div className="mt-3 flex items-center gap-1.5">
+                                <span
+                                    className="
+                                        h-1.5 w-7
+                                        rounded-full
+                                    "
+                                    style={{
+                                        backgroundColor:
+                                            "var(--theme)",
+                                    }}
+                                />
+
+                                <span className="h-1.5 w-1.5 rounded-full bg-white/40" />
+
+                                <span className="h-1.5 w-1.5 rounded-full bg-white/40" />
+
+                                <span className="h-1.5 w-1.5 rounded-full bg-white/40" />
+
+                                <span
+                                    className="ml-2 text-[9px]"
+                                    style={{
+                                        color:
+                                            "var(--theme-light)",
+                                    }}
+                                >
+                                    01
+                                </span>
+                            </div>
+                        </div>
                     </div>
+
+                    {/* RIGHT EDGE SHINE */}
+
+                    <div
+                        className="
+                            pointer-events-none
+                            absolute inset-y-0 right-0
+                            w-1/3
+                            bg-gradient-to-l
+                            from-white/[0.06]
+                            to-transparent
+                        "
+                    />
                 </header>
 
-                {/* ===============================
+                {/* ==================================================
                     TOP FEATURED POSTERS
-                =============================== */}
+                   ================================================== */}
 
                 {homeData.posters.length > 0 && (
                     <section className="mb-10">
                         <div className="mb-4 flex items-center justify-between">
                             <div>
-                                <h2 className="text-lg font-bold sm:text-xl">
+                                <h2
+                                    className="text-lg font-bold sm:text-xl"
+                                    style={{
+                                        color:
+                                            "var(--theme-light)",
+                                    }}
+                                >
                                     Featured
                                 </h2>
 
@@ -801,7 +2291,10 @@ function Home() {
 
                             <Sparkles
                                 size={20}
-                                className="text-zinc-500"
+                                style={{
+                                    color:
+                                        "var(--theme)",
+                                }}
                             />
                         </div>
 
@@ -809,15 +2302,32 @@ function Home() {
                             {homeData.posters.map(
                                 (poster) => (
                                     <button
-                                        key={
-                                            poster._id
-                                        }
+                                        key={poster._id}
                                         onClick={() =>
                                             handlePosterClick(
                                                 poster
                                             )
                                         }
-                                        className="group relative min-w-[85%] snap-start overflow-hidden rounded-2xl border border-white/10 bg-zinc-900 text-left shadow-xl shadow-black/20 sm:min-w-[55%] md:min-w-[42%] lg:min-w-[32%]"
+                                        className="
+                                            group
+                                            relative
+                                            min-w-[85%]
+                                            snap-start
+                                            overflow-hidden
+                                            rounded-2xl
+                                            border
+                                            bg-zinc-900
+                                            text-left
+                                            shadow-xl
+                                            shadow-black/20
+                                            sm:min-w-[55%]
+                                            md:min-w-[42%]
+                                            lg:min-w-[32%]
+                                        "
+                                        style={{
+                                            borderColor:
+                                                "var(--theme-border)",
+                                        }}
                                     >
                                         <div className="aspect-[16/7] overflow-hidden">
                                             <img
@@ -828,30 +2338,29 @@ function Home() {
                                                     poster.title ||
                                                     "Featured"
                                                 }
-                                                className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                                                className="
+                                                    h-full
+                                                    w-full
+                                                    object-cover
+                                                    transition
+                                                    duration-700
+                                                    group-hover:scale-105
+                                                "
                                             />
                                         </div>
 
-                                        {/* GRADIENT */}
-
                                         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
-
-                                        {/* TEXT */}
 
                                         <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
                                             {poster.title && (
                                                 <h3 className="text-base font-black tracking-tight sm:text-lg">
-                                                    {
-                                                        poster.title
-                                                    }
+                                                    {poster.title}
                                                 </h3>
                                             )}
 
                                             {poster.subtitle && (
                                                 <p className="mt-1 line-clamp-2 text-xs text-zinc-300 sm:text-sm">
-                                                    {
-                                                        poster.subtitle
-                                                    }
+                                                    {poster.subtitle}
                                                 </p>
                                             )}
                                         </div>
@@ -862,15 +2371,15 @@ function Home() {
                     </section>
                 )}
 
-                {/* ===============================
+                {/* ==================================================
                     VIDEO HIGHLIGHTS
-                =============================== */}
+                   ================================================== */}
 
                 {renderVideoPosters()}
 
-                {/* ===============================
+                {/* ==================================================
                     FEATURED SONGS
-                =============================== */}
+                   ================================================== */}
 
                 {renderSection({
                     title: "Featured Songs",
@@ -880,14 +2389,13 @@ function Home() {
                     icon: (
                         <Sparkles
                             size={19}
-                            className="text-zinc-300"
                         />
                     ),
                 })}
 
-                {/* ===============================
+                {/* ==================================================
                     TRENDING
-                =============================== */}
+                   ================================================== */}
 
                 {renderSection({
                     title: "Trending Now",
@@ -897,42 +2405,66 @@ function Home() {
                     icon: (
                         <Flame
                             size={19}
-                            className="text-zinc-300"
                         />
                     ),
                 })}
 
-                {/* ===============================
+                {/* ==================================================
                     NEW RELEASES
-                =============================== */}
+                   ================================================== */}
 
                 {renderSection({
                     title: "New Releases",
                     subtitle:
                         "Recently added to Music",
-                    songs: homeData.newReleases,
+                    songs:
+                        homeData.newReleases,
                     icon: (
                         <Music2
                             size={19}
-                            className="text-zinc-300"
                         />
                     ),
                 })}
 
-                {/* ===============================
+                {/* ==================================================
+                    ALL SONGS
+                   ================================================== */}
+
+                {renderAllSongs()}
+
+                {/* ==================================================
                     EMPTY STATE
-                =============================== */}
+                   ================================================== */}
 
                 {!homeData.featured.length &&
                     !homeData.trending.length &&
                     !homeData.newReleases.length &&
                     !homeData.posters.length &&
-                    !homeData.videoPosters.length && (
+                    !homeData.videoPosters.length &&
+                    !allSongs.length &&
+                    !allSongsLoading && (
                         <div className="flex min-h-[45vh] flex-col items-center justify-center text-center">
-                            <div className="flex h-20 w-20 items-center justify-center rounded-3xl border border-white/10 bg-zinc-900">
+                            <div
+                                className="
+                                    flex h-20 w-20
+                                    items-center justify-center
+                                    rounded-3xl
+                                    border
+                                    bg-zinc-900
+                                "
+                                style={{
+                                    borderColor:
+                                        "var(--theme-border)",
+                                    boxShadow:
+                                        "0 0 30px var(--theme-glow)",
+                                }}
+                            >
                                 <Music2
                                     size={34}
-                                    className="text-zinc-600"
+                                    style={{
+                                        color:
+                                            "var(--theme)",
+                                    }}
                                 />
                             </div>
 

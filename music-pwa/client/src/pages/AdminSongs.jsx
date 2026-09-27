@@ -8,6 +8,7 @@ import {
     Play,
     Music,
     User,
+    UploadCloud,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
@@ -281,7 +282,7 @@ function AdminSongs() {
                         />
                     </button>
 
-                    <div>
+                    <div className="flex-1">
                         <h1 className="text-2xl font-bold sm:text-3xl">
                             Manage Songs
                         </h1>
@@ -291,6 +292,16 @@ function AdminSongs() {
                             total songs
                         </p>
                     </div>
+
+                    <button
+                        onClick={() =>
+                            navigate("/admin/songs/bulk")
+                        }
+                        className="flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-zinc-200"
+                    >
+                        <UploadCloud size={16} />
+                        Bulk Upload
+                    </button>
                 </div>
 
 
