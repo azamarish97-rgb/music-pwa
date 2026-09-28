@@ -123,10 +123,9 @@ router.get("/", async (req, res) => {
 
         res.json(songs);
     } catch (error) {
-        console.error("🔥 UPLOAD SONG ERROR:", error);
-
+        console.error("Get songs error:", error);
         return res.status(500).json({
-            message: error.message || "Failed to upload song",
+            message: "Failed to fetch songs",
         });
     }
 });
@@ -175,11 +174,9 @@ router.get("/search", async (req, res) => {
 
         res.json(songs);
     } catch (error) {
-        console.error("🔥 UPLOAD SONG ERROR:", error);
-
+        console.error("Search songs error:", error);
         return res.status(500).json({
-            message: error.message || "Failed to upload song",
-            error: error.name || "UnknownError",
+            message: "Failed to search songs",
         });
     }
 });
