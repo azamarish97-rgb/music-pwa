@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+
 import {
     ArrowLeft,
     Camera,
@@ -9,9 +10,12 @@ import {
     User,
     X,
 } from "lucide-react";
+
 import { useNavigate } from "react-router-dom";
 
 import { useAuth } from "../context/AuthContext";
+
+import API_URL from "../api/api";
 
 function Profile() {
     const navigate = useNavigate();
@@ -23,36 +27,34 @@ function Profile() {
         logout,
     } = useAuth();
 
-    const fileInputRef =
-        useRef(null);
+    const fileInputRef = useRef(null);
 
-    const [username, setUsername] =
-        useState("");
-
+    const [username, setUsername] = useState("");
     const [profilePicture, setProfilePicture] =
         useState("");
 
     const [selectedImage, setSelectedImage] =
         useState(null);
 
-    const [preview, setPreview] =
-        useState("");
+    const [preview, setPreview] = useState("");
 
-    const [editing, setEditing] =
-        useState(false);
+    const [editing, setEditing] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState("");
 
-    const [loading, setLoading] =
-        useState(true);
-
-    const [saving, setSaving] =
-        useState(false);
-
-    const [error, setError] =
-        useState("");
+    // ======================================================
+    // LOAD PROFILE
+    // ======================================================
 
     useEffect(() => {
+        if (!token) {
+            navigate("/login");
+            return;
+        }
+
         fetchProfile();
-    }, []);
+    }, [token]);
 
     const fetchProfile = async () => {
         try {
@@ -60,7 +62,7 @@ function Profile() {
             setError("");
 
             const response = await fetch(
-                "https://music-pwa-production.up.railway.app/api/user/profile",
+                `${API_URL}/api/user/profile`,
                 {
                     headers: {
                         Authorization: `Bearer ${token}`,
@@ -68,8 +70,7 @@ function Profile() {
                 }
             );
 
-            const data =
-                await response.json();
+            const data = await response.json();
 
             if (!response.ok) {
                 throw new Error(
@@ -78,9 +79,7 @@ function Profile() {
                 );
             }
 
-            setUsername(
-                data.username || ""
-            );
+            setUsername(data.username || "");
 
             setProfilePicture(
                 data.profilePicture || ""
@@ -100,44 +99,43 @@ function Profile() {
         }
     };
 
-    const getImageUrl = (
-        imageUrl
-    ) => {
+    // ======================================================
+    // IMAGE URL
+    // ======================================================
+
+    const getImageUrl = (imageUrl) => {
         if (!imageUrl) {
             return "";
         }
 
+        // Cloudinary / any full URL
         if (
-            imageUrl.startsWith(
-                "http://"
-            ) ||
-            imageUrl.startsWith(
-                "https://"
-            )
+            imageUrl.startsWith("http://") ||
+            imageUrl.startsWith("https://")
         ) {
             return imageUrl;
         }
 
-        return `https://music-pwa-production.up.railway.app${imageUrl}`;
+        // Backend relative URL
+        return `${API_URL}${imageUrl}`;
     };
 
-    const handleImageChange = (
-        event
-    ) => {
+    // ======================================================
+    // IMAGE SELECT
+    // ======================================================
+
+    const handleImageChange = (event) => {
         const file =
             event.target.files?.[0];
 
-        if (!file) return;
+        if (!file) {
+            return;
+        }
 
-        if (
-            !file.type.startsWith(
-                "image/"
-            )
-        ) {
+        if (!file.type.startsWith("image/")) {
             alert(
                 "Please select an image file."
             );
-
             return;
         }
 
@@ -148,7 +146,6 @@ function Profile() {
             alert(
                 "Profile picture must be less than 5MB."
             );
-
             return;
         }
 
@@ -161,23 +158,36 @@ function Profile() {
         setEditing(true);
     };
 
+    // ======================================================
+    // CANCEL EDITING
+    // ======================================================
+
     const cancelEditing = () => {
         setEditing(false);
 
         setSelectedImage(null);
+
         setPreview("");
 
         setUsername(
             user?.username || ""
         );
+
+        // Reset file input
+        if (fileInputRef.current) {
+            fileInputRef.current.value = "";
+        }
     };
+
+    // ======================================================
+    // SAVE PROFILE
+    // ======================================================
 
     const saveProfile = async () => {
         if (!username.trim()) {
             alert(
                 "Username cannot be empty."
             );
-
             return;
         }
 
@@ -185,8 +195,7 @@ function Profile() {
             setSaving(true);
             setError("");
 
-            const formData =
-                new FormData();
+            const formData = new FormData();
 
             formData.append(
                 "username",
@@ -201,12 +210,14 @@ function Profile() {
             }
 
             const response = await fetch(
-                "https://music-pwa-production.up.railway.app/api/user/profile",
+                `${API_URL}/api/user/profile`,
                 {
                     method: "PUT",
+
                     headers: {
                         Authorization: `Bearer ${token}`,
                     },
+
                     body: formData,
                 }
             );
@@ -226,14 +237,17 @@ function Profile() {
 
             const storedUser = {
                 ...user,
+
                 username:
                     updatedUser.username ||
                     username.trim(),
+
                 profilePicture:
                     updatedUser.profilePicture ||
                     profilePicture,
             };
 
+            // Update AuthContext + localStorage
             login({
                 token,
                 user: storedUser,
@@ -251,6 +265,10 @@ function Profile() {
             setSelectedImage(null);
             setPreview("");
             setEditing(false);
+
+            if (fileInputRef.current) {
+                fileInputRef.current.value = "";
+            }
 
             alert(
                 "Profile updated successfully ✅"
@@ -270,6 +288,10 @@ function Profile() {
         }
     };
 
+    // ======================================================
+    // LOGOUT
+    // ======================================================
+
     const handleLogout = () => {
         logout();
 
@@ -277,6 +299,10 @@ function Profile() {
             replace: true,
         });
     };
+
+    // ======================================================
+    // LOADING
+    // ======================================================
 
     if (loading) {
         return (
@@ -294,23 +320,34 @@ function Profile() {
         );
     }
 
+    // ======================================================
+    // PROFILE UI
+    // ======================================================
+
     return (
         <div className="min-h-screen bg-black px-4 py-5 pb-28 text-white sm:px-6 lg:px-8">
             <div className="mx-auto max-w-xl">
 
-                {/* Header */}
+                {/* HEADER */}
+
                 <div className="mb-7 flex items-center gap-3">
                     <button
                         onClick={() =>
-                            navigate(
-                                -1
-                            )
+                            navigate(-1)
                         }
-                        className="flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-900 transition hover:bg-zinc-800"
+                        className="
+                            flex
+                            h-10
+                            w-10
+                            items-center
+                            justify-center
+                            rounded-xl
+                            bg-zinc-900
+                            transition
+                            hover:bg-zinc-800
+                        "
                     >
-                        <ArrowLeft
-                            size={20}
-                        />
+                        <ArrowLeft size={20} />
                     </button>
 
                     <h1 className="text-xl font-bold">
@@ -318,21 +355,24 @@ function Profile() {
                     </h1>
                 </div>
 
+                {/* ERROR */}
 
-                {/* Error */}
                 {error && (
                     <div className="mb-5 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
                         {error}
                     </div>
                 )}
 
+                {/* PROFILE HEADER */}
 
-                {/* Profile Header */}
                 <div className="text-center">
 
-                    {/* Avatar */}
+                    {/* AVATAR */}
+
                     <div className="relative mx-auto h-28 w-28">
+
                         <div className="h-28 w-28 overflow-hidden rounded-full border border-white/10 bg-zinc-900">
+
                             {preview ||
                                 profilePicture ? (
                                 <img
@@ -343,44 +383,57 @@ function Profile() {
                                         )
                                     }
                                     alt={
-                                        username
+                                        username ||
+                                        "Profile"
                                     }
                                     className="h-full w-full object-cover"
+                                    onError={(event) => {
+                                        event.currentTarget.style.display =
+                                            "none";
+                                    }}
                                 />
                             ) : (
                                 <div className="flex h-full w-full items-center justify-center">
                                     <User
-                                        size={
-                                            42
-                                        }
+                                        size={42}
                                         className="text-zinc-600"
                                     />
                                 </div>
                             )}
+
                         </div>
+
+                        {/* CAMERA */}
 
                         {editing && (
                             <button
                                 onClick={() =>
                                     fileInputRef.current?.click()
                                 }
-                                className="absolute bottom-0 right-0 flex h-9 w-9 items-center justify-center rounded-full bg-white text-black shadow-lg"
+                                className="
+                                    absolute
+                                    bottom-0
+                                    right-0
+                                    flex
+                                    h-9
+                                    w-9
+                                    items-center
+                                    justify-center
+                                    rounded-full
+                                    bg-white
+                                    text-black
+                                    shadow-lg
+                                "
                             >
-                                <Camera
-                                    size={
-                                        17
-                                    }
-                                />
+                                <Camera size={17} />
                             </button>
                         )}
                     </div>
 
+                    {/* FILE INPUT */}
 
-                    {/* Hidden file input */}
                     <input
-                        ref={
-                            fileInputRef
-                        }
+                        ref={fileInputRef}
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
                         onChange={
@@ -389,8 +442,8 @@ function Profile() {
                         className="hidden"
                     />
 
+                    {/* USERNAME */}
 
-                    {/* Username */}
                     {!editing ? (
                         <h2 className="mt-4 text-2xl font-bold">
                             {username}
@@ -399,22 +452,26 @@ function Profile() {
                         <div className="mx-auto mt-4 max-w-xs">
                             <input
                                 type="text"
-                                value={
-                                    username
-                                }
-                                onChange={(
-                                    event
-                                ) =>
+                                value={username}
+                                onChange={(event) =>
                                     setUsername(
-                                        event
-                                            .target
-                                            .value
+                                        event.target.value
                                     )
                                 }
-                                maxLength={
-                                    30
-                                }
-                                className="w-full rounded-xl border border-white/10 bg-zinc-900 px-4 py-3 text-center font-semibold outline-none focus:border-white/30"
+                                maxLength={30}
+                                className="
+                                    w-full
+                                    rounded-xl
+                                    border
+                                    border-white/10
+                                    bg-zinc-900
+                                    px-4
+                                    py-3
+                                    text-center
+                                    font-semibold
+                                    outline-none
+                                    focus:border-white/30
+                                "
                                 placeholder="Username"
                             />
                         </div>
@@ -425,29 +482,36 @@ function Profile() {
                     </p>
 
                     <span className="mt-3 inline-block rounded-full bg-zinc-900 px-3 py-1 text-xs text-zinc-400">
-                        {user?.role ||
-                            "user"}
+                        {user?.role || "user"}
                     </span>
                 </div>
 
+                {/* EDIT / SAVE */}
 
-                {/* Edit / Save */}
                 <div className="mt-7 flex gap-2">
                     {!editing ? (
                         <button
                             onClick={() =>
-                                setEditing(
-                                    true
-                                )
+                                setEditing(true)
                             }
-                            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-black transition hover:bg-zinc-200"
+                            className="
+                                flex
+                                flex-1
+                                items-center
+                                justify-center
+                                gap-2
+                                rounded-xl
+                                bg-white
+                                px-4
+                                py-3
+                                text-sm
+                                font-semibold
+                                text-black
+                                transition
+                                hover:bg-zinc-200
+                            "
                         >
-                            <Pencil
-                                size={
-                                    17
-                                }
-                            />
-
+                            <Pencil size={17} />
                             Edit Profile
                         </button>
                     ) : (
@@ -456,37 +520,51 @@ function Profile() {
                                 onClick={
                                     cancelEditing
                                 }
-                                disabled={
-                                    saving
-                                }
-                                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-zinc-800"
+                                disabled={saving}
+                                className="
+                                    flex
+                                    flex-1
+                                    items-center
+                                    justify-center
+                                    gap-2
+                                    rounded-xl
+                                    bg-zinc-900
+                                    px-4
+                                    py-3
+                                    text-sm
+                                    font-semibold
+                                    text-white
+                                    transition
+                                    hover:bg-zinc-800
+                                "
                             >
-                                <X
-                                    size={
-                                        17
-                                    }
-                                />
-
+                                <X size={17} />
                                 Cancel
                             </button>
 
                             <button
-                                onClick={
-                                    saveProfile
-                                }
-                                disabled={
-                                    saving
-                                }
-                                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-black disabled:opacity-50"
+                                onClick={saveProfile}
+                                disabled={saving}
+                                className="
+                                    flex
+                                    flex-1
+                                    items-center
+                                    justify-center
+                                    gap-2
+                                    rounded-xl
+                                    bg-white
+                                    px-4
+                                    py-3
+                                    text-sm
+                                    font-semibold
+                                    text-black
+                                    disabled:opacity-50
+                                "
                             >
                                 {saving ? (
                                     <span className="h-4 w-4 animate-spin rounded-full border-2 border-black border-t-transparent" />
                                 ) : (
-                                    <Check
-                                        size={
-                                            17
-                                        }
-                                    />
+                                    <Check size={17} />
                                 )}
 
                                 {saving
@@ -497,8 +575,8 @@ function Profile() {
                     )}
                 </div>
 
+                {/* ACCOUNT INFO */}
 
-                {/* Account Info */}
                 <div className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-zinc-950">
 
                     <div className="border-b border-white/10 p-4">
@@ -507,9 +585,7 @@ function Profile() {
                         </p>
 
                         <p className="mt-1 text-sm font-medium">
-                            {
-                                username
-                            }
+                            {username}
                         </p>
                     </div>
 
@@ -519,9 +595,7 @@ function Profile() {
                         </p>
 
                         <p className="mt-1 break-all text-sm font-medium">
-                            {
-                                user?.email
-                            }
+                            {user?.email}
                         </p>
                     </div>
 
@@ -531,29 +605,36 @@ function Profile() {
                         </p>
 
                         <p className="mt-1 text-sm font-medium capitalize">
-                            {
-                                user?.role
-                            }
+                            {user?.role}
                         </p>
                     </div>
+
                 </div>
 
+                {/* MY SONGS */}
 
-                {/* My Songs */}
                 <button
                     onClick={() =>
-                        navigate(
-                            "/my-songs"
-                        )
+                        navigate("/my-songs")
                     }
-                    className="mt-4 flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-zinc-950 p-4 text-left transition hover:bg-zinc-900"
+                    className="
+                        mt-4
+                        flex
+                        w-full
+                        items-center
+                        gap-3
+                        rounded-2xl
+                        border
+                        border-white/10
+                        bg-zinc-950
+                        p-4
+                        text-left
+                        transition
+                        hover:bg-zinc-900
+                    "
                 >
                     <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-zinc-900">
-                        <Music
-                            size={
-                                20
-                            }
-                        />
+                        <Music size={20} />
                     </div>
 
                     <div className="flex-1">
@@ -562,24 +643,35 @@ function Profile() {
                         </p>
 
                         <p className="mt-1 text-xs text-zinc-500">
-                            Manage your uploaded
-                            music
+                            Manage your uploaded music
                         </p>
                     </div>
                 </button>
 
+                {/* LOGOUT */}
 
-                {/* Logout */}
                 <button
-                    onClick={
-                        handleLogout
-                    }
-                    className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-sm font-semibold text-red-400 transition hover:bg-red-500/20"
+                    onClick={handleLogout}
+                    className="
+                        mt-3
+                        flex
+                        w-full
+                        items-center
+                        justify-center
+                        gap-2
+                        rounded-2xl
+                        border
+                        border-red-500/20
+                        bg-red-500/10
+                        p-4
+                        text-sm
+                        font-semibold
+                        text-red-400
+                        transition
+                        hover:bg-red-500/20
+                    "
                 >
-                    <LogOut
-                        size={18}
-                    />
-
+                    <LogOut size={18} />
                     Logout
                 </button>
 
