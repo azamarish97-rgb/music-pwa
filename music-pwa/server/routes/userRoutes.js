@@ -11,6 +11,7 @@ const upload = require("../middleware/uploadMiddleware");
 
 const router = express.Router();
 
+
 // ===============================
 // GET MY PROFILE
 // LOGIN REQUIRED
@@ -21,10 +22,9 @@ router.get(
     protect,
     async (req, res) => {
         try {
-            const user =
-                await User.findById(
-                    req.user.userId
-                ).select("-password");
+            const user = await User.findById(
+                req.user.userId
+            ).select("-password");
 
             if (!user) {
                 return res.status(404).json({
@@ -34,7 +34,10 @@ router.get(
 
             res.json(user);
         } catch (error) {
-            console.error(error);
+            console.error(
+                "Get profile error:",
+                error
+            );
 
             res.status(500).json({
                 message:
@@ -43,6 +46,7 @@ router.get(
         }
     }
 );
+
 
 // ===============================
 // UPDATE PROFILE
@@ -59,10 +63,9 @@ router.put(
                 username,
             } = req.body;
 
-            const user =
-                await User.findById(
-                    req.user.userId
-                );
+            const user = await User.findById(
+                req.user.userId
+            );
 
             if (!user) {
                 return res.status(404).json({
@@ -70,7 +73,10 @@ router.put(
                 });
             }
 
+
+            // ===============================
             // UPDATE USERNAME
+            // ===============================
 
             if (username?.trim()) {
                 const existingUser =
@@ -95,14 +101,33 @@ router.put(
                     username.trim();
             }
 
+
+            // ===============================
             // UPDATE PROFILE PICTURE
+            // CLOUDINARY
+            // ===============================
 
             if (req.file) {
+                console.log(
+                    "Profile image uploaded:",
+                    req.file.path
+                );
+
                 user.profilePicture =
-                    `/uploads/covers/${req.file.filename}`;
+                    req.file.path;
             }
 
+
+            // ===============================
+            // SAVE USER
+            // ===============================
+
             await user.save();
+
+
+            // ===============================
+            // RESPONSE
+            // ===============================
 
             res.json({
                 message:
@@ -110,7 +135,6 @@ router.put(
 
                 user: {
                     id: user._id,
-
                     username:
                         user.username,
 
@@ -125,7 +149,10 @@ router.put(
                 },
             });
         } catch (error) {
-            console.error(error);
+            console.error(
+                "Update profile error:",
+                error
+            );
 
             res.status(500).json({
                 message:
@@ -134,6 +161,7 @@ router.put(
         }
     }
 );
+
 
 // ===============================
 // GET MY UPLOADED SONGS
@@ -160,7 +188,10 @@ router.get(
 
             res.json(songs);
         } catch (error) {
-            console.error(error);
+            console.error(
+                "Get my songs error:",
+                error
+            );
 
             res.status(500).json({
                 message:
@@ -169,5 +200,6 @@ router.get(
         }
     }
 );
+
 
 module.exports = router;
