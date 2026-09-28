@@ -374,8 +374,7 @@ router.post(
                 coverUrl:
                     coverFile?.path || "",
 
-                uploadedBy:
-                    req.user._id,
+                uploadedBy: req.user.userId,
             });
 
 
