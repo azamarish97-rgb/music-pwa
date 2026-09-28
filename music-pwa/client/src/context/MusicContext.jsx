@@ -1105,21 +1105,32 @@ export function MusicProvider({ children }) {
     // MEDIA SESSION
     // ======================================================
 
+    // ======================================================
+    // MEDIA SESSION
+    // ======================================================
+
     useEffect(() => {
-        if (
-            !("mediaSession" in navigator)
-        ) {
+        if (!("mediaSession" in navigator)) {
             return;
         }
 
         if (!currentSong) {
-            navigator.mediaSession.metadata =
-                null;
-
+            navigator.mediaSession.metadata = null;
             return;
         }
 
         try {
+            let artworkUrl = currentSong.coverUrl || "";
+
+            // Relative image URL ko full backend URL banao
+            if (
+                artworkUrl &&
+                !artworkUrl.startsWith("http://") &&
+                !artworkUrl.startsWith("https://")
+            ) {
+                artworkUrl = `${API_URL}${artworkUrl}`;
+            }
+
             navigator.mediaSession.metadata =
                 new MediaMetadata({
                     title:
@@ -1128,26 +1139,34 @@ export function MusicProvider({ children }) {
 
                     artist:
                         currentSong.artist ||
-                        currentSong.artistName ||
                         "Unknown Artist",
 
                     album:
                         currentSong.album ||
                         "Music PWA",
 
-                    artwork:
-                        currentSong.coverImage
-                            ? [
-                                {
-                                    src: currentSong.coverImage,
-                                    sizes:
-                                        "512x512",
-                                    type:
-                                        "image/jpeg",
-                                },
-                            ]
-                            : [],
+                    artwork: artworkUrl
+                        ? [
+                            {
+                                src: artworkUrl,
+                                sizes: "512x512",
+                            },
+                            {
+                                src: artworkUrl,
+                                sizes: "256x256",
+                            },
+                            {
+                                src: artworkUrl,
+                                sizes: "128x128",
+                            },
+                        ]
+                        : [],
                 });
+
+            console.log(
+                "🎵 Media Session Artwork:",
+                artworkUrl
+            );
         } catch (error) {
             console.error(
                 "Media metadata error:",
@@ -1155,7 +1174,6 @@ export function MusicProvider({ children }) {
             );
         }
     }, [currentSong]);
-
     // ======================================================
     // MEDIA SESSION ACTIONS
     // ======================================================
