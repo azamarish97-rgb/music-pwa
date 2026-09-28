@@ -629,19 +629,14 @@ router.post(
     protect,
     async (req, res) => {
         try {
-            const songId =
-                req.params.id;
-
-            const userId =
-                req.user._id;
-
+            const songId = req.params.id;
+            const userId = req.user.userId;
 
             const existingLike =
                 await Like.findOne({
                     song: songId,
                     user: userId,
                 });
-
 
             if (existingLike) {
                 await Like.findByIdAndDelete(
@@ -659,18 +654,15 @@ router.post(
                 });
             }
 
-
             await Like.create({
                 song: songId,
                 user: userId,
             });
 
-
             const count =
                 await Like.countDocuments({
                     song: songId,
                 });
-
 
             res.json({
                 liked: true,
@@ -690,7 +682,6 @@ router.post(
     }
 );
 
-
 // ======================================================
 // LIKE STATUS
 // ======================================================
@@ -703,8 +694,7 @@ router.get(
             const songId =
                 req.params.id;
 
-            const userId =
-                req.user._id;
+            const userId = req.user.userId;
 
 
             const like =
