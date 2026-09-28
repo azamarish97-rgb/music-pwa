@@ -15,9 +15,9 @@ const {
 const router = express.Router();
 
 
-// ===============================
+// ======================================================
 // GET ALL USERS
-// ===============================
+// ======================================================
 
 router.get(
     "/users",
@@ -31,19 +31,23 @@ router.get(
 
             res.json(users);
         } catch (error) {
-            console.error(error);
+            console.error(
+                "Admin users error:",
+                error
+            );
 
             res.status(500).json({
-                message: "Failed to fetch users",
+                message:
+                    "Failed to fetch users",
             });
         }
     }
 );
 
 
-// ===============================
+// ======================================================
 // GET ALL SONGS
-// ===============================
+// ======================================================
 
 router.get(
     "/songs",
@@ -66,16 +70,17 @@ router.get(
             );
 
             res.status(500).json({
-                message: "Failed to fetch songs",
+                message:
+                    "Failed to fetch songs",
             });
         }
     }
 );
 
 
-// ===============================
+// ======================================================
 // CREATE ADMIN
-// ===============================
+// ======================================================
 
 router.post(
     "/create-admin",
@@ -107,17 +112,21 @@ router.post(
                 });
             }
 
+            const cleanUsername =
+                username.trim();
+
+            const cleanEmail =
+                email.toLowerCase().trim();
+
             const existingUser =
                 await User.findOne({
                     $or: [
                         {
-                            email: email
-                                .toLowerCase()
-                                .trim(),
+                            email: cleanEmail,
                         },
                         {
                             username:
-                                username.trim(),
+                                cleanUsername,
                         },
                     ],
                 });
@@ -138,17 +147,17 @@ router.post(
             const admin =
                 await User.create({
                     username:
-                        username.trim(),
+                        cleanUsername,
 
                     email:
-                        email
-                            .toLowerCase()
-                            .trim(),
+                        cleanEmail,
 
                     password:
                         hashedPassword,
 
                     role: "admin",
+
+                    isActive: true,
                 });
 
             res.status(201).json({
@@ -163,10 +172,15 @@ router.post(
                         admin.email,
                     role:
                         admin.role,
+                    isActive:
+                        admin.isActive,
                 },
             });
         } catch (error) {
-            console.error(error);
+            console.error(
+                "Create admin error:",
+                error
+            );
 
             res.status(500).json({
                 message:
@@ -177,9 +191,149 @@ router.post(
 );
 
 
-// ===============================
+// ======================================================
+// DEACTIVATE USER - ADMIN
+// ======================================================
+
+router.put(
+    "/users/:id/deactivate",
+    protect,
+    adminOnly,
+    async (req, res) => {
+        try {
+            const user =
+                await User.findById(
+                    req.params.id
+                );
+
+            if (!user) {
+                return res.status(404).json({
+                    message:
+                        "User not found",
+                });
+            }
+
+            // Admin accounts cannot be deactivated
+            if (user.role === "admin") {
+                return res.status(403).json({
+                    message:
+                        "Admin accounts cannot be deactivated here",
+                });
+            }
+
+            // Already deactivated
+            if (user.isActive === false) {
+                return res.status(400).json({
+                    message:
+                        "User is already deactivated",
+                });
+            }
+
+            // Deactivate user
+            user.isActive = false;
+
+            await user.save();
+
+            res.json({
+                message:
+                    "User deactivated successfully 🚫",
+
+                user: {
+                    id: user._id,
+                    username:
+                        user.username,
+                    email:
+                        user.email,
+                    role:
+                        user.role,
+                    isActive:
+                        user.isActive,
+                },
+            });
+        } catch (error) {
+            console.error(
+                "Deactivate user error:",
+                error
+            );
+
+            res.status(500).json({
+                message:
+                    "Failed to deactivate user",
+            });
+        }
+    }
+);
+
+
+// ======================================================
+// ACTIVATE USER - ADMIN
+// ======================================================
+
+router.put(
+    "/users/:id/activate",
+    protect,
+    adminOnly,
+    async (req, res) => {
+        try {
+            const user =
+                await User.findById(
+                    req.params.id
+                );
+
+            if (!user) {
+                return res.status(404).json({
+                    message:
+                        "User not found",
+                });
+            }
+
+            // Already active
+            if (user.isActive !== false) {
+                return res.status(400).json({
+                    message:
+                        "User is already active",
+                });
+            }
+
+            // Activate user
+            user.isActive = true;
+
+            await user.save();
+
+            res.json({
+                message:
+                    "User activated successfully ✅",
+
+                user: {
+                    id: user._id,
+                    username:
+                        user.username,
+                    email:
+                        user.email,
+                    role:
+                        user.role,
+                    isActive:
+                        user.isActive,
+                },
+            });
+        } catch (error) {
+            console.error(
+                "Activate user error:",
+                error
+            );
+
+            res.status(500).json({
+                message:
+                    "Failed to activate user",
+            });
+        }
+    }
+);
+
+
+// ======================================================
 // DELETE USER
-// ===============================
+// ======================================================
 
 router.delete(
     "/users/:id",
@@ -199,6 +353,7 @@ router.delete(
                 });
             }
 
+            // Protect admin accounts
             if (user.role === "admin") {
                 return res.status(403).json({
                     message:
@@ -215,7 +370,10 @@ router.delete(
                     "User deleted successfully 🗑️",
             });
         } catch (error) {
-            console.error(error);
+            console.error(
+                "Delete user error:",
+                error
+            );
 
             res.status(500).json({
                 message:
@@ -226,9 +384,9 @@ router.delete(
 );
 
 
-// ===============================
+// ======================================================
 // GET ALL ACTIVE POSTERS - PUBLIC
-// ===============================
+// ======================================================
 
 router.get(
     "/posters",
@@ -244,7 +402,10 @@ router.get(
 
             res.json(posters);
         } catch (error) {
-            console.error(error);
+            console.error(
+                "Get posters error:",
+                error
+            );
 
             res.status(500).json({
                 message:
@@ -255,9 +416,9 @@ router.get(
 );
 
 
-// ===============================
+// ======================================================
 // GET ALL POSTERS - ADMIN
-// ===============================
+// ======================================================
 
 router.get(
     "/posters/all",
@@ -274,7 +435,10 @@ router.get(
 
             res.json(posters);
         } catch (error) {
-            console.error(error);
+            console.error(
+                "Get all posters error:",
+                error
+            );
 
             res.status(500).json({
                 message:
@@ -285,10 +449,10 @@ router.get(
 );
 
 
-// ===============================
+// ======================================================
 // ADD POSTER - ADMIN
 // CLOUDINARY
-// ===============================
+// ======================================================
 
 router.post(
     "/posters",
@@ -334,7 +498,6 @@ router.post(
                 "===================================="
             );
 
-            // Cloudinary URL
             const imageUrl =
                 req.file.path;
 
@@ -379,10 +542,10 @@ router.post(
 );
 
 
-// ===============================
+// ======================================================
 // UPDATE POSTER - ADMIN
 // CLOUDINARY
-// ===============================
+// ======================================================
 
 router.put(
     "/posters/:id",
@@ -444,10 +607,11 @@ router.put(
                 poster.active =
                     req.body.active ===
                     "true" ||
-                    req.body.active === true;
+                    req.body.active ===
+                    true;
             }
 
-            // New image uploaded
+            // New image
             if (req.file) {
                 console.log(
                     "Poster updated with Cloudinary image:",
@@ -484,9 +648,9 @@ router.put(
 );
 
 
-// ===============================
+// ======================================================
 // DELETE POSTER - ADMIN
-// ===============================
+// ======================================================
 
 router.delete(
     "/posters/:id",
@@ -505,10 +669,6 @@ router.delete(
                         "Poster not found",
                 });
             }
-
-            // Poster image is stored on
-            // Cloudinary.
-            // No local fs delete needed.
 
             await Poster.findByIdAndDelete(
                 req.params.id
@@ -536,9 +696,9 @@ router.delete(
 );
 
 
-// ===============================
+// ======================================================
 // FEATURED SONGS - PUBLIC
-// ===============================
+// ======================================================
 
 router.get(
     "/featured",
@@ -558,7 +718,10 @@ router.get(
 
             res.json(songs);
         } catch (error) {
-            console.error(error);
+            console.error(
+                "Featured songs error:",
+                error
+            );
 
             res.status(500).json({
                 message:
@@ -569,9 +732,9 @@ router.get(
 );
 
 
-// ===============================
+// ======================================================
 // TRENDING SONGS - PUBLIC
-// ===============================
+// ======================================================
 
 router.get(
     "/trending",
@@ -593,7 +756,10 @@ router.get(
 
             res.json(songs);
         } catch (error) {
-            console.error(error);
+            console.error(
+                "Trending songs error:",
+                error
+            );
 
             res.status(500).json({
                 message:
@@ -604,9 +770,9 @@ router.get(
 );
 
 
-// ===============================
+// ======================================================
 // UPDATE SONG STATUS - ADMIN
-// ===============================
+// ======================================================
 
 router.put(
     "/songs/:id/status",
