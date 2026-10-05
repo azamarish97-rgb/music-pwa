@@ -1,0 +1,241 @@
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+} from "react-router-dom";
+
+import { AuthProvider } from "./context/AuthContext";
+import { MusicProvider } from "./context/MusicContext";
+
+import Navbar from "./components/Navbar";
+import MusicPlayer from "./components/MusicPlayer";
+import ProtectedRoute from "./components/ProtectedRoute";
+
+import Home from "./pages/Home";
+import Search from "./pages/Search";
+import Upload from "./pages/Upload";
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
+import Profile from "./pages/Profile";
+import MySongs from "./pages/MySongs";
+import Library from "./pages/Library";
+import RecentlyPlayed from "./pages/RecentlyPlayed";
+import Queue from "./pages/Queue";
+import Playlists from "./pages/Playlists";
+import PlaylistDetail from "./pages/PlaylistDetail";
+import Album from "./pages/Album";
+import Artist from "./pages/Artist";
+import Genre from "./pages/Genre";
+import Suggestions from "./pages/Suggestions";
+import AdminDashboard from "./pages/AdminDashboard";
+import AdminUsers from "./pages/AdminUsers";
+import AdminSongs from "./pages/AdminSongs";
+import AdminPosters from "./pages/AdminPosters";
+import VideoPosters from "./pages/VideoPosters";
+import BulkUploadSongs from "./pages/BulkUploadSongs"; // apna sahi path daalo
+
+function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <MusicProvider>
+          <div className="min-h-screen bg-black text-white">
+
+            <Navbar />
+
+            <main className="pb-24">
+              <Routes>
+
+                <Route
+                  path="/"
+                  element={<Home />}
+                />
+
+                <Route
+                  path="/search"
+                  element={<Search />}
+                />
+
+                <Route
+                  path="/upload"
+                  element={
+                    <ProtectedRoute>
+                      <Upload />
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route
+                  path="/login"
+                  element={<Login />}
+                />
+
+                <Route
+                  path="/signup"
+                  element={<Signup />}
+                />
+
+                {/* FORGOT PASSWORD */}
+
+                <Route
+                  path="/forgot-password"
+                  element={<ForgotPassword />}
+                />
+
+                {/* RESET PASSWORD */}
+
+                <Route
+                  path="/reset-password/:token"
+                  element={<ResetPassword />}
+                />
+
+                <Route
+                  path="/profile"
+                  element={
+                    <ProtectedRoute>
+                      <Profile />
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route
+                  path="/my-songs"
+                  element={
+                    <ProtectedRoute>
+                      <MySongs />
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route
+                  path="/library"
+                  element={
+                    <ProtectedRoute>
+                      <Library />
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route
+                  path="/recently-played"
+                  element={
+                    <ProtectedRoute>
+                      <RecentlyPlayed />
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route
+                  path="/queue"
+                  element={
+                    <ProtectedRoute>
+                      <Queue />
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route
+                  path="/playlists"
+                  element={
+                    <ProtectedRoute>
+                      <Playlists />
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route
+                  path="/playlists/:playlistId"
+                  element={
+                    <ProtectedRoute>
+                      <PlaylistDetail />
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route
+                  path="/album/:albumName"
+                  element={<Album />}
+                />
+
+                <Route
+                  path="/artist/:artistName"
+                  element={<Artist />}
+                />
+
+                <Route
+                  path="/genre/:genreName"
+                  element={<Genre />}
+                />
+
+                <Route
+                  path="/suggestions"
+                  element={<Suggestions />}
+                />
+
+                <Route
+                  path="/admin"
+                  element={
+                    <ProtectedRoute>
+                      <AdminDashboard />
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route
+                  path="/admin/users"
+                  element={
+                    <ProtectedRoute>
+                      <AdminUsers />
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route
+                  path="/admin/songs"
+                  element={
+                    <ProtectedRoute>
+                      <AdminSongs />
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route
+                  path="/admin/posters"
+                  element={
+                    <ProtectedRoute>
+                      <AdminPosters />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/video-posters"
+                  element={
+                    <ProtectedRoute>
+                      <VideoPosters />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/songs/bulk"
+                  element={
+                    <ProtectedRoute>
+                      <BulkUploadSongs />
+                    </ProtectedRoute>
+                  }
+                />
+
+              </Routes>
+            </main>
+
+            <MusicPlayer />
+
+          </div>
+        </MusicProvider>
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}
+
+export default App;
