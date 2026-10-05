@@ -34,8 +34,8 @@ function ResetPassword() {
     const [error, setError] =
         useState("");
 
-    const API_URL =
-        "https://music-pwa-production.up.railway.app";
+  const API_URL =
+    "https://music-pwa-nee1.onrender.com";
 
     const handleSubmit = async (
         event
