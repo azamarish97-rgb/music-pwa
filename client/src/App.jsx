@@ -10,6 +10,7 @@ import { MusicProvider } from "./context/MusicContext";
 import Navbar from "./components/Navbar";
 import MusicPlayer from "./components/MusicPlayer";
 import ProtectedRoute from "./components/ProtectedRoute";
+import Interact from "./pages/Interact";
 
 import Home from "./pages/Home";
 import Search from "./pages/Search";
@@ -91,6 +92,8 @@ function App() {
                   path="/reset-password/:token"
                   element={<ResetPassword />}
                 />
+
+                <Route path="/interact" element={<Interact />} />
 
                 <Route
                   path="/profile"

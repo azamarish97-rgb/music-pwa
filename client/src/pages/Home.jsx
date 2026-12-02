@@ -23,6 +23,7 @@ import {
     CirclePlus,
     Trash2,
     Clock3,
+    Heart,
 } from "lucide-react";
 
 import SongCard from "../components/SongCard";
@@ -2724,7 +2725,7 @@ function Home() {
                                             </div>
                                         )}
 
-                                        
+
 
                                         {/* AVATAR */}
 
@@ -2850,6 +2851,31 @@ function Home() {
                     )}
 
                 </section>
+
+
+                <button
+                    onClick={() => navigate("/interact")}
+                    className="w-full rounded-2xl border border-white/10 bg-gradient-to-r from-pink-500/20 to-purple-500/20 p-4 text-left transition hover:scale-[1.02]"
+                >
+                    <div className="flex items-center gap-3">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-pink-500/20">
+                            <Heart size={24} className="text-pink-400" />
+                        </div>
+
+                        <div>
+                            <h3 className="font-bold text-white">
+                                Interact
+                            </h3>
+
+                            <p className="text-xs text-zinc-400">
+                                Explore everyone's song status
+                            </p>
+                        </div>
+                    </div>
+                </button>
+
+
+
                 {/* ==================================================
                     TOP FEATURED POSTERS
                    ================================================== */}
