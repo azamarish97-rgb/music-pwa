@@ -12,6 +12,7 @@ import {
     Music2,
     Palette,
     Check,
+    Radio,
 } from "lucide-react";
 
 import { Link, useLocation } from "react-router-dom";
@@ -28,6 +29,32 @@ function Navbar() {
 
     const [showTheme, setShowTheme] =
         useState(false);
+
+    {/* SONG STATUS */ }
+
+    <Link
+        to="/song-status-upload"
+        title="Upload Song Status"
+        className="
+        flex
+        items-center
+        gap-2
+        rounded-xl
+        px-3
+        py-2.5
+        text-sm
+        font-semibold
+        text-white
+        transition
+        hover:brightness-110
+    "
+        style={{
+            backgroundColor: "var(--theme)",
+        }}
+    >
+        <Radio size={17} />
+        <span>Song Status</span>
+    </Link>
 
     const themes = [
         {
@@ -986,115 +1013,137 @@ function Navbar() {
                 MOBILE BOTTOM NAVBAR
             ====================================================== */}
 
+
             <nav
                 className="
-                    fixed
-                    bottom-0
-                    left-0
-                    right-0
-                    z-50
-                    border-t
-                    border-white/10
-                    bg-black/95
-                    px-2
-                    pb-[env(safe-area-inset-bottom)]
-                    backdrop-blur-xl
-                    md:hidden
-                "
+        fixed
+        bottom-0
+        left-0
+        right-0
+        z-50
+        border-t
+        border-white/10
+        bg-black/95
+        px-2
+        pb-[env(safe-area-inset-bottom)]
+        backdrop-blur-xl
+        md:hidden
+    "
             >
-                <div className="mx-auto grid max-w-md grid-cols-4">
-                    {navItems
-                        .filter(
-                            (item) =>
-                                item.name !==
-                                "Suggestions"
-                        )
-                        .map((item) => {
-                            const Icon =
-                                item.icon;
+                <div className="mx-auto grid max-w-md grid-cols-5">
 
-                            const active =
-                                isActive(
-                                    item.path
-                                );
+                    {navItems
+                        .filter((item) => item.name !== "Suggestions")
+                        .map((item) => {
+                            const Icon = item.icon;
+                            const active = isActive(item.path);
 
                             return (
                                 <Link
-                                    key={
-                                        item.name
-                                    }
-                                    to={
-                                        item.path
-                                    }
+                                    key={item.name}
+                                    to={item.path}
                                     className="
-                                        flex
-                                        min-h-[64px]
-                                        flex-col
-                                        items-center
-                                        justify-center
-                                    "
+                            flex
+                            min-h-[64px]
+                            flex-col
+                            items-center
+                            justify-center
+                        "
                                 >
                                     <div
                                         className={`
-                                            flex
-                                            h-9
-                                            min-w-[58px]
-                                            items-center
-                                            justify-center
-                                            rounded-xl
-                                            transition-all
-                                            duration-200
-                                            ${active
+                                flex
+                                h-9
+                                min-w-[48px]
+                                items-center
+                                justify-center
+                                rounded-xl
+                                transition-all
+                                duration-200
+                                ${active
                                                 ? "text-white shadow-lg"
                                                 : "text-zinc-500"
                                             }
-                                        `}
+                            `}
                                         style={
                                             active
-                                                ? {
-                                                    backgroundColor:
-                                                        "var(--theme)",
-                                                }
+                                                ? { backgroundColor: "var(--theme)" }
                                                 : {}
                                         }
                                     >
                                         <Icon
-                                            size={
-                                                20
-                                            }
-                                            strokeWidth={
-                                                active
-                                                    ? 2.3
-                                                    : 1.8
-                                            }
+                                            size={20}
+                                            strokeWidth={active ? 2.3 : 1.8}
                                         />
                                     </div>
 
                                     <span
                                         className={`
-                                            mt-1
-                                            text-[10px]
-                                            font-medium
-                                            ${active
+                                mt-1
+                                text-[10px]
+                                font-medium
+                                ${active
                                                 ? "text-white"
                                                 : "text-zinc-500"
                                             }
-                                        `}
+                            `}
                                         style={
                                             active
-                                                ? {
-                                                    color: "var(--theme-light)",
-                                                }
+                                                ? { color: "var(--theme-light)" }
                                                 : {}
                                         }
                                     >
-                                        {
-                                            item.name
-                                        }
+                                        {item.name}
                                     </span>
                                 </Link>
                             );
                         })}
+
+                    {/* SONG STATUS */}
+
+                    <Link
+                        to="/song-status-upload"
+                        className="
+                flex
+                min-h-[64px]
+                flex-col
+                items-center
+                justify-center
+            "
+                    >
+                        <div
+                            className="
+                    flex
+                    h-9
+                    min-w-[48px]
+                    items-center
+                    justify-center
+                    rounded-xl
+                    text-white
+                "
+                            style={{
+                                backgroundColor:
+                                    location.pathname === "/song-status-upload"
+                                        ? "var(--theme)"
+                                        : "transparent",
+                            }}
+                        >
+                            <Radio size={20} />
+                        </div>
+
+                        <span
+                            className="mt-1 text-[10px] font-medium"
+                            style={{
+                                color:
+                                    location.pathname === "/song-status-upload"
+                                        ? "var(--theme-light)"
+                                        : "#71717a",
+                            }}
+                        >
+                            Status
+                        </span>
+                    </Link>
+
                 </div>
             </nav>
         </>

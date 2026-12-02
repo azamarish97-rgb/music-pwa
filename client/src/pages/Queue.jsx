@@ -192,7 +192,7 @@ function Queue() {
                                                         "http"
                                                     )
                                                         ? song.coverUrl
-                                                        : `https://music-pwa-nee1.onrender.com${song.coverUrl}`
+                                                        : `https://music-pwa-production.up.railway.app${song.coverUrl}`
                                                 }
                                                 alt={
                                                     song.title

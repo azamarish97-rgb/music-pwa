@@ -46,7 +46,7 @@ function AdminDashboard() {
                 songsResponse,
             ] = await Promise.all([
                 fetch(
-                    "https://music-pwa-nee1.onrender.com/api/admin/users",
+                    "https://music-pwa-production.up.railway.app/api/admin/users",
                     {
                         headers: {
                             Authorization: `Bearer ${token}`,
@@ -55,7 +55,7 @@ function AdminDashboard() {
                 ),
 
                 fetch(
-                    "https://music-pwa-nee1.onrender.com/api/admin/songs",
+                    "https://music-pwa-production.up.railway.app/api/admin/songs",
                     {
                         headers: {
                             Authorization: `Bearer ${token}`,

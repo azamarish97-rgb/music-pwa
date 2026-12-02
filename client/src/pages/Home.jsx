@@ -19,9 +19,14 @@ import {
     Volume2,
     VolumeX,
     Maximize,
+    CirclePlus,
+    Trash2,
+    Clock3,
 } from "lucide-react";
 
 import SongCard from "../components/SongCard";
+import { useAuth } from "../context/AuthContext";
+import { useNavigate } from "react-router-dom";
 
 // ======================================================
 // LAZY SONG CARD
@@ -108,6 +113,87 @@ function LazySongCard({
 }
 
 function Home() {
+    const navigate = useNavigate();
+    const { token, isLoggedIn, user } = useAuth();
+
+    // ==================================================
+    // PUBLIC SONG STATUSES
+    // ==================================================
+    const [songStatuses, setSongStatuses] = useState([]);
+    const [playingStatusId, setPlayingStatusId] = useState(null);
+    const [statusLoading, setStatusLoading] = useState(true);
+    const statusAudioRefs = useRef({});
+
+    const loadSongStatuses = async () => {
+        try {
+            const response = await fetch(`${API_URL}/api/song-status`);
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.message || "Failed to load song statuses");
+            }
+            const list = Array.isArray(data) ? data : (data.statuses || []);
+            setSongStatuses(list.filter((item) =>
+                !item.expiresAt || new Date(item.expiresAt).getTime() > Date.now()
+            ));
+        } catch (error) {
+            console.error("Song status load error:", error);
+        } finally {
+            setStatusLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        loadSongStatuses();
+        const refresh = setInterval(loadSongStatuses, 60000);
+        return () => {
+            clearInterval(refresh);
+            Object.values(statusAudioRefs.current).forEach((audio) => audio?.pause());
+        };
+    }, []);
+
+    const toggleStatusPlayback = async (status) => {
+        const audio = statusAudioRefs.current[status._id];
+        if (!audio) return;
+        if (playingStatusId === status._id && !audio.paused) {
+            audio.pause();
+            setPlayingStatusId(null);
+            return;
+        }
+        Object.entries(statusAudioRefs.current).forEach(([id, element]) => {
+            if (id !== status._id) element?.pause();
+        });
+        try {
+            await audio.play();
+            setPlayingStatusId(status._id);
+        } catch (error) {
+            console.error("Status play error:", error);
+        }
+    };
+
+    const deleteSongStatus = async (statusId) => {
+        if (!token) return;
+        if (!window.confirm("Delete your song status?")) return;
+        try {
+            const response = await fetch(`${API_URL}/api/song-status/${statusId}`, {
+                method: "DELETE",
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || "Could not delete status");
+            setSongStatuses((prev) => prev.filter((item) => item._id !== statusId));
+            if (playingStatusId === statusId) setPlayingStatusId(null);
+        } catch (error) {
+            console.error("Delete status error:", error);
+            alert(error.message || "Could not delete status");
+        }
+    };
+
+    const getStatusOwnerId = (status) =>
+        status.user?._id || status.user?.id || status.userId || status.user || status.owner?._id || status.owner || "";
+
+    const isMyStatus = (status) =>
+        Boolean(user?._id && String(getStatusOwnerId(status)) === String(user._id));
+
     const [homeData, setHomeData] = useState({
         featured: [],
         trending: [],
@@ -2267,6 +2353,64 @@ function Home() {
                 </header>
 
                 {/* ==================================================
+                    PUBLIC SONG STATUSES
+                   ================================================== */}
+                <section className="mb-9">
+                    <div className="mb-4 flex items-center justify-between">
+                        <div>
+                            <h2 className="text-lg font-bold sm:text-xl">Song Status</h2>
+                            <p className="mt-1 text-xs text-zinc-500">Public music moments · visible for 24 hours</p>
+                        </div>
+                        <button
+                            onClick={() => navigate(isLoggedIn ? "/song-status-upload" : "/login")}
+                            className="flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/10"
+                            style={{ borderColor: "var(--theme-border)", background: "var(--theme-soft)" }}
+                        >
+                            <CirclePlus size={16} /> Add Status
+                        </button>
+                    </div>
+
+                    {statusLoading ? (
+                        <div className="flex gap-3 overflow-x-auto pb-2">
+                            {[1, 2, 3].map((n) => <div key={n} className="h-36 min-w-[118px] animate-pulse rounded-2xl bg-zinc-900" />)}
+                        </div>
+                    ) : songStatuses.length === 0 ? (
+                        <div className="rounded-2xl border border-dashed border-white/10 bg-zinc-900/50 px-4 py-6 text-center">
+                            <Music2 className="mx-auto mb-2 text-zinc-600" size={25} />
+                            <p className="text-sm text-zinc-400">No active song statuses yet</p>
+                            <p className="mt-1 text-xs text-zinc-600">Be the first to share a 50-second music status</p>
+                        </div>
+                    ) : (
+                        <div className="flex gap-3 overflow-x-auto pb-3 scrollbar-hide">
+                            {songStatuses.map((status) => {
+                                const ownerName = status.username || status.user?.username || "Music Lover";
+                                const avatar = status.profilePicture || status.user?.profilePicture;
+                                const owner = isMyStatus(status);
+                                const remaining = status.expiresAt ? Math.max(0, Math.ceil((new Date(status.expiresAt).getTime() - Date.now()) / 3600000)) : 24;
+                                return (
+                                    <div key={status._id} className="relative flex min-h-[158px] min-w-[126px] max-w-[126px] flex-col items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-br from-zinc-800 to-zinc-950 p-3 text-center shadow-lg">
+                                        {owner && (
+                                            <button onClick={() => deleteSongStatus(status._id)} title="Delete your status" className="absolute right-2 top-2 rounded-full bg-black/60 p-1.5 text-zinc-400 hover:text-red-400">
+                                                <Trash2 size={13} />
+                                            </button>
+                                        )}
+                                        <div className="mb-2 h-12 w-12 overflow-hidden rounded-full border-2 p-0.5" style={{ borderColor: "var(--theme)" }}>
+                                            {avatar ? <img src={getImageUrl(avatar)} alt={ownerName} className="h-full w-full rounded-full object-cover" /> : <div className="flex h-full w-full items-center justify-center rounded-full bg-zinc-800"><Music2 size={20} className="text-zinc-400" /></div>}
+                                        </div>
+                                        <p className="w-full truncate text-xs font-semibold text-white">{ownerName}</p>
+                                        <button onClick={() => toggleStatusPlayback(status)} className="mt-2 flex h-9 w-9 items-center justify-center rounded-full text-black transition active:scale-95" style={{ backgroundColor: "var(--theme)" }} title={playingStatusId === status._id ? "Pause" : "Play status"}>
+                                            {playingStatusId === status._id ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
+                                        </button>
+                                        <div className="mt-2 flex items-center gap-1 text-[9px] text-zinc-500"><Clock3 size={10} /> {remaining}h left</div>
+                                        <audio ref={(element) => { if (element) statusAudioRefs.current[status._id] = element; }} src={status.audioUrl} preload="none" onEnded={() => setPlayingStatusId(null)} onPause={() => setPlayingStatusId((current) => current === status._id ? null : current)} />
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+                </section>
+
+                {/* ==================================================
                     TOP FEATURED POSTERS
                    ================================================== */}
 
@@ -2382,9 +2526,9 @@ function Home() {
                    ================================================== */}
 
                 {renderSection({
-                    title: "Shorts Songs",
+                    title: "Featured Songs",
                     subtitle:
-                        "Hand-picked music for you,listen to the best of the best",
+                        "Hand-picked music for you",
                     songs: homeData.featured,
                     icon: (
                         <Sparkles

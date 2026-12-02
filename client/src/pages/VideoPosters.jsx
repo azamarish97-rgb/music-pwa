@@ -17,7 +17,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 const API_URL =
-    "https://music-pwa-nee1.onrender.com";
+    "https://music-pwa-production.up.railway.app";
 
 function VideoPosters() {
     const navigate = useNavigate();

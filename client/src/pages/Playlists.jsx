@@ -51,7 +51,7 @@ function Playlists() {
 
             const response =
                 await fetch(
-                    "https://music-pwa-nee1.onrender.com/api/playlists",
+                    "https://music-pwa-production.up.railway.app/api/playlists",
                     {
                         headers: {
                             Authorization:
@@ -123,7 +123,7 @@ function Playlists() {
 
             const response =
                 await fetch(
-                    "https://music-pwa-nee1.onrender.com/api/playlists",
+                    "https://music-pwa-production.up.railway.app/api/playlists",
                     {
                         method: "POST",
 
@@ -213,7 +213,7 @@ function Playlists() {
 
             const response =
                 await fetch(
-                    `https://music-pwa-nee1.onrender.com/api/playlists/${playlistId}`,
+                    `https://music-pwa-production.up.railway.app/api/playlists/${playlistId}`,
                     {
                         method: "DELETE",
 

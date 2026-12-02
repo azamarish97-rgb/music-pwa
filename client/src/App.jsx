@@ -35,6 +35,7 @@ import AdminSongs from "./pages/AdminSongs";
 import AdminPosters from "./pages/AdminPosters";
 import VideoPosters from "./pages/VideoPosters";
 import BulkUploadSongs from "./pages/BulkUploadSongs"; // apna sahi path daalo
+import SongStatusUpload from "./pages/SongStatusUpload";
 
 function App() {
   return (
@@ -222,6 +223,15 @@ function App() {
                   element={
                     <ProtectedRoute>
                       <BulkUploadSongs />
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route
+                  path="/song-status-upload"
+                  element={
+                    <ProtectedRoute>
+                      <SongStatusUpload />
                     </ProtectedRoute>
                   }
                 />

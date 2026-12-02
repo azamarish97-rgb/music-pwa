@@ -33,7 +33,7 @@ function Library() {
         try {
             const response =
                 await fetch(
-                    "https://music-pwa-nee1.onrender.com/api/songs/liked",
+                    "https://music-pwa-production.up.railway.app/api/songs/liked",
                     {
                         headers: {
                             Authorization: `Bearer ${token}`,
@@ -200,7 +200,7 @@ function Library() {
                                                 "http"
                                             )
                                                 ? song.coverUrl
-                                                : `https://music-pwa-nee1.onrender.com${song.coverUrl}`
+                                                : `https://music-pwa-production.up.railway.app${song.coverUrl}`
                                         }
                                         alt={
                                             song.title
