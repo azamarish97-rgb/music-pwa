@@ -1,7 +1,7 @@
 
-
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+
 import {
     ArrowLeft,
     Music2,
@@ -9,10 +9,39 @@ import {
     Pause,
     Upload,
     MessageSquareText,
+    Heart,
+    Smile,
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
 import API_URL from "../api/api";
+
+// ===============================
+// AVAILABLE MOODS
+// ===============================
+
+const MOODS = [
+    { name: "Love", emoji: "😍" },
+    { name: "Romantic", emoji: "❤️" },
+    { name: "Cute", emoji: "🥰" },
+    { name: "Happy", emoji: "😊" },
+    { name: "Party", emoji: "🥳" },
+    { name: "Energetic", emoji: "🔥" },
+    { name: "Cool", emoji: "😎" },
+    { name: "Motivated", emoji: "💪" },
+    { name: "Sad", emoji: "😢" },
+    { name: "Heartbroken", emoji: "💔" },
+    { name: "Emotional", emoji: "🥺" },
+    { name: "Lonely", emoji: "😔" },
+    { name: "Angry", emoji: "😡" },
+    { name: "Crazy", emoji: "🤯" },
+    { name: "Sleepy", emoji: "😴" },
+    { name: "Peaceful", emoji: "🧘" },
+    { name: "Rainy", emoji: "🌧️" },
+    { name: "Night Vibes", emoji: "🌙" },
+    { name: "Dreamy", emoji: "✨" },
+    { name: "Grateful", emoji: "🙏" },
+];
 
 function SongStatusUpload() {
     const navigate = useNavigate();
@@ -30,13 +59,20 @@ function SongStatusUpload() {
     const [success, setSuccess] = useState(false);
     const [duration, setDuration] = useState(0);
 
-    // NEW: Status note
+    // Status note
     const [note, setNote] = useState("");
+
+    // Selected mood
+    const [selectedMood, setSelectedMood] = useState(null);
 
     // Word count
     const wordCount = note.trim()
         ? note.trim().split(/\s+/).length
         : 0;
+
+    // ===============================
+    // MEDIA URL
+    // ===============================
 
     const getMediaUrl = (url) => {
         if (!url) return "";
@@ -61,6 +97,10 @@ function SongStatusUpload() {
         ? getMediaUrl(user.profilePicture)
         : "";
 
+    // ===============================
+    // RESET AUDIO
+    // ===============================
+
     useEffect(() => {
         setPlaying(false);
         setDuration(0);
@@ -70,6 +110,10 @@ function SongStatusUpload() {
             audioRef.current.currentTime = 0;
         }
     }, [audioUrl]);
+
+    // ===============================
+    // PLAY / PAUSE
+    // ===============================
 
     const togglePlay = async () => {
         const audio = audioRef.current;
@@ -93,9 +137,16 @@ function SongStatusUpload() {
             setPlaying(true);
         } catch (err) {
             console.error("Audio preview error:", err);
-            setError("Unable to play this song. Please try again.");
+
+            setError(
+                "Unable to play this song. Please try again."
+            );
         }
     };
+
+    // ===============================
+    // AUDIO LIMIT 50 SECONDS
+    // ===============================
 
     const handleTimeUpdate = () => {
         const audio = audioRef.current;
@@ -109,7 +160,10 @@ function SongStatusUpload() {
         }
     };
 
-    // NEW: Note word limit
+    // ===============================
+    // NOTE WORD LIMIT
+    // ===============================
+
     const handleNoteChange = (e) => {
         const value = e.target.value;
 
@@ -122,9 +176,31 @@ function SongStatusUpload() {
         }
     };
 
+    // ===============================
+    // SELECT MOOD
+    // ===============================
+
+    const handleMoodSelect = (mood) => {
+        setSelectedMood((previous) => {
+            if (previous?.name === mood.name) {
+                return null;
+            }
+
+            return mood;
+        });
+
+        setError("");
+    };
+
+    // ===============================
+    // UPLOAD STATUS
+    // ===============================
+
     const handleUpload = async () => {
         if (!song?._id) {
-            setError("Song not found. Please select a song again.");
+            setError(
+                "Song not found. Please select a song again."
+            );
             return;
         }
 
@@ -134,7 +210,9 @@ function SongStatusUpload() {
         }
 
         if (wordCount > 20) {
-            setError("Note cannot contain more than 20 words.");
+            setError(
+                "Note cannot contain more than 20 words."
+            );
             return;
         }
 
@@ -151,13 +229,19 @@ function SongStatusUpload() {
                 `${API_URL}/api/song-status`,
                 {
                     method: "POST",
+
                     headers: {
                         "Content-Type": "application/json",
                         Authorization: `Bearer ${token}`,
                     },
+
                     body: JSON.stringify({
                         songId: song._id,
                         note: note.trim(),
+
+                        // Save selected mood
+                        mood: selectedMood?.name || "",
+                        moodEmoji: selectedMood?.emoji || "",
                     }),
                 }
             );
@@ -177,18 +261,29 @@ function SongStatusUpload() {
             }, 1200);
 
         } catch (err) {
-            console.error("Song status upload error:", err);
-            setError(err.message || "Something went wrong");
+            console.error(
+                "Song status upload error:",
+                err
+            );
+
+            setError(
+                err.message || "Something went wrong"
+            );
         } finally {
             setUploading(false);
         }
     };
 
-    // No song selected
+    // ===============================
+    // NO SONG SELECTED
+    // ===============================
+
     if (!song?._id) {
         return (
             <div className="min-h-screen bg-[#09090b] text-white flex items-center justify-center px-4">
+
                 <div className="w-full max-w-md rounded-2xl border border-white/10 bg-white/[0.05] p-6 text-center">
+
                     <Music2
                         size={45}
                         className="mx-auto mb-4 text-purple-400"
@@ -208,10 +303,15 @@ function SongStatusUpload() {
                     >
                         Go to Home
                     </button>
+
                 </div>
             </div>
         );
     }
+
+    // ===============================
+    // MAIN UI
+    // ===============================
 
     return (
         <div className="min-h-screen bg-[#09090b] px-4 py-6 text-white">
@@ -219,6 +319,7 @@ function SongStatusUpload() {
             <div className="mx-auto max-w-xl">
 
                 {/* HEADER */}
+
                 <div className="mb-8 flex items-center gap-3">
 
                     <button
@@ -241,9 +342,11 @@ function SongStatusUpload() {
                 </div>
 
                 {/* PREVIEW CARD */}
+
                 <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-5">
 
                     {/* USER */}
+
                     <div className="mb-6 flex items-center gap-3">
 
                         {profileImage ? (
@@ -275,6 +378,7 @@ function SongStatusUpload() {
                     </div>
 
                     {/* SONG PREVIEW */}
+
                     <div className="rounded-xl bg-gradient-to-br from-purple-900/60 to-pink-900/40 p-5">
 
                         <div className="flex items-center gap-4">
@@ -354,20 +458,127 @@ function SongStatusUpload() {
 
                     </div>
 
-                    {/* NEW: STATUS NOTE */}
-                    <div className="mt-6">
+                    {/* MOOD SELECTOR */}
+
+                    <div className="mt-7">
 
                         <div className="mb-3 flex items-center justify-between">
 
                             <label className="flex items-center gap-2 text-sm font-semibold">
+                                <Smile
+                                    size={18}
+                                    className="text-pink-400"
+                                />
+
+                                How are you feeling?
+
+                                <span className="text-xs font-normal text-gray-500">
+                                    (Optional)
+                                </span>
+                            </label>
+
+                            {selectedMood && (
+                                <button
+                                    type="button"
+                                    onClick={() => setSelectedMood(null)}
+                                    disabled={uploading || success}
+                                    className="text-xs text-gray-400 hover:text-white"
+                                >
+                                    Clear
+                                </button>
+                            )}
+
+                        </div>
+
+                        <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+
+                            {MOODS.map((mood) => {
+                                const isSelected =
+                                    selectedMood?.name === mood.name;
+
+                                return (
+                                    <button
+                                        key={mood.name}
+                                        type="button"
+                                        onClick={() => handleMoodSelect(mood)}
+                                        disabled={uploading || success}
+                                        className={`
+                                            relative flex min-h-[82px]
+                                            flex-col items-center
+                                            justify-center gap-1
+                                            rounded-xl border p-2
+                                            transition duration-200
+                                            disabled:cursor-not-allowed
+                                            disabled:opacity-50
+                                            ${isSelected
+                                                ? "border-purple-400 bg-purple-600/25 shadow-lg shadow-purple-900/30"
+                                                : "border-white/10 bg-white/[0.03] hover:border-purple-400/50 hover:bg-white/[0.08]"
+                                            }
+                                        `}
+                                    >
+
+                                        <span className="text-3xl">
+                                            {mood.emoji}
+                                        </span>
+
+                                        <span className={`text-[11px] font-medium ${isSelected
+                                                ? "text-purple-300"
+                                                : "text-gray-400"
+                                            }`}>
+                                            {mood.name}
+                                        </span>
+
+                                        {isSelected && (
+                                            <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-purple-400" />
+                                        )}
+
+                                    </button>
+                                );
+                            })}
+
+                        </div>
+
+                        {selectedMood && (
+                            <div className="mt-3 flex items-center gap-2 rounded-xl border border-purple-500/30 bg-purple-500/10 p-3">
+
+                                <span className="text-2xl">
+                                    {selectedMood.emoji}
+                                </span>
+
+                                <div>
+                                    <p className="text-xs text-gray-400">
+                                        Your selected mood
+                                    </p>
+
+                                    <p className="text-sm font-semibold text-purple-300">
+                                        {selectedMood.name}
+                                    </p>
+                                </div>
+
+                            </div>
+                        )}
+
+                    </div>
+
+                    {/* STATUS NOTE */}
+
+                    <div className="mt-7">
+
+                        <div className="mb-3 flex items-center justify-between">
+
+                            <label className="flex items-center gap-2 text-sm font-semibold">
+
                                 <MessageSquareText
                                     size={17}
                                     className="text-purple-400"
                                 />
+
                                 Add a note
+
                                 <span className="text-xs font-normal text-gray-500">
                                     (Optional)
                                 </span>
+
                             </label>
 
                             <span className={`text-xs font-medium ${wordCount >= 20
@@ -396,6 +607,7 @@ function SongStatusUpload() {
                     </div>
 
                     {/* INFORMATION */}
+
                     <div className="mt-5 space-y-2 text-xs text-gray-400">
 
                         <p>
@@ -417,6 +629,7 @@ function SongStatusUpload() {
                     </div>
 
                     {/* ERROR */}
+
                     {error && (
                         <p className="mt-4 rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400">
                             {error}
@@ -424,6 +637,7 @@ function SongStatusUpload() {
                     )}
 
                     {/* SUCCESS */}
+
                     {success && (
                         <p className="mt-4 rounded-lg border border-green-500/20 bg-green-500/10 p-3 text-sm text-green-400">
                             Status uploaded successfully!
@@ -431,11 +645,13 @@ function SongStatusUpload() {
                     )}
 
                     {/* UPLOAD BUTTON */}
+
                     <button
                         onClick={handleUpload}
                         disabled={uploading || success || !audioUrl}
                         className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-purple-600 py-3 font-semibold transition hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-40"
                     >
+
                         {uploading ? (
                             "Processing and uploading..."
                         ) : success ? (
@@ -446,6 +662,7 @@ function SongStatusUpload() {
                                 Upload Status
                             </>
                         )}
+
                     </button>
 
                 </div>

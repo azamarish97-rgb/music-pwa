@@ -34,7 +34,7 @@ function SongCard({
         addToQueue,
     } = useMusic();
 
-    const { token, isLoggedIn } = useAuth();
+    const { token, isLoggedIn, user } = useAuth();
 
     const [liked, setLiked] = useState(false);
     const [likeLoading, setLikeLoading] = useState(false);
@@ -42,6 +42,12 @@ function SongCard({
     const [playlists, setPlaylists] = useState([]);
     const [showPlaylistModal, setShowPlaylistModal] = useState(false);
     const [playlistLoading, setPlaylistLoading] = useState(false);
+
+    // STATUS STATES
+    const [myActiveStatuses, setMyActiveStatuses] = useState([]);
+    const [statusLoading, setStatusLoading] = useState(true);
+
+    const userId = user?._id || user?.id || user?.userId;
 
     // IMAGE URL
     const getImageUrl = (url) => {
@@ -58,6 +64,82 @@ function SongCard({
     };
 
     const isCurrentSong = currentSong?._id === song?._id;
+
+    // CHECK STATUS LIMIT
+    const canAddStatus = myActiveStatuses.length < 3;
+
+    // LOAD MY ACTIVE STATUSES
+    useEffect(() => {
+        if (!isLoggedIn || !token || !userId) {
+            setMyActiveStatuses([]);
+            setStatusLoading(false);
+            return;
+        }
+
+        let cancelled = false;
+
+        const loadMyStatuses = async () => {
+            try {
+                setStatusLoading(true);
+
+                const response = await fetch(
+                    `${API_URL}/api/song-status`,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${token}`,
+                        },
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.message || "Failed to load statuses"
+                    );
+                }
+
+                const statuses = Array.isArray(data)
+                    ? data
+                    : data.statuses || [];
+
+                const activeStatuses = statuses.filter((status) => {
+                    const ownerId =
+                        status.user?._id ||
+                        status.user?.id ||
+                        status.user ||
+                        status.userId;
+
+                    const isOwner =
+                        String(ownerId) === String(userId);
+
+                    const isActive =
+                        !status.expiresAt ||
+                        new Date(status.expiresAt).getTime() > Date.now();
+
+                    return isOwner && isActive;
+                });
+
+                if (!cancelled) {
+                    setMyActiveStatuses(activeStatuses);
+                }
+
+            } catch (error) {
+                console.error("Status loading error:", error);
+            } finally {
+                if (!cancelled) {
+                    setStatusLoading(false);
+                }
+            }
+        };
+
+        loadMyStatuses();
+
+        return () => {
+            cancelled = true;
+        };
+
+    }, [token, isLoggedIn, userId]);
 
     // PLAY SONG
     const handlePlay = async () => {
@@ -88,6 +170,8 @@ function SongCard({
         }
 
         if (!song?._id) return;
+
+        if (statusLoading || !canAddStatus) return;
 
         navigate("/song-status-upload", {
             state: {
@@ -489,10 +573,32 @@ function SongCard({
                     {/* ADD STATUS */}
                     <button
                         onClick={handleAddStatus}
-                        className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-zinc-300 transition hover:bg-white/10 hover:text-white"
+                        disabled={statusLoading || !canAddStatus}
+                        className="
+                            mt-2 flex w-full items-center justify-center gap-2
+                            rounded-lg border px-3 py-2
+                            text-xs font-semibold
+                            transition-all duration-300
+                            border-white/10
+                            bg-white/5
+                            text-zinc-300
+                            hover:bg-white/10
+                            hover:text-white
+                            active:scale-95
+                            disabled:cursor-not-allowed
+                            disabled:opacity-40
+                            disabled:scale-100
+                            disabled:hover:bg-white/5
+                            disabled:hover:text-zinc-300
+                        "
                     >
                         <CirclePlus size={14} />
-                        Add Status
+
+                        {statusLoading
+                            ? "Checking..."
+                            : canAddStatus
+                                ? `Add Status (${myActiveStatuses.length}/3)`
+                                : "Limit Reached"}
                     </button>
 
                 </div>

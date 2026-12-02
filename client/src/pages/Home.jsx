@@ -2699,6 +2699,33 @@ function Home() {
                                             </button>
                                         )}
 
+
+
+                                        {/* MOOD BADGE */}
+
+                                        {status.mood && (
+                                            <div className="
+        relative z-10 mb-3
+        flex items-center gap-1.5
+        rounded-full border border-white/10
+        bg-white/10 px-3 py-1
+        shadow-lg backdrop-blur-md
+    ">
+                                                <span className="text-sm">
+                                                    {status.moodEmoji || "😊"}
+                                                </span>
+
+                                                <span className="
+            text-[10px] font-semibold
+            text-white
+        ">
+                                                    {status.mood}
+                                                </span>
+                                            </div>
+                                        )}
+
+                                        
+
                                         {/* AVATAR */}
 
                                         <div

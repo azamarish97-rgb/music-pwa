@@ -19,12 +19,25 @@ const songStatusSchema = new mongoose.Schema(
             default: "",
         },
 
-        // NEW: User note (maximum 20 words)
         note: {
             type: String,
             trim: true,
             default: "",
             maxlength: 300,
+        },
+
+        // Selected mood
+        mood: {
+            type: String,
+            default: "",
+            trim: true,
+        },
+
+        // Selected mood emoji
+        moodEmoji: {
+            type: String,
+            default: "",
+            trim: true,
         },
 
         audioUrl: {

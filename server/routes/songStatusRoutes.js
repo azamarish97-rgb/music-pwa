@@ -27,6 +27,33 @@ const MAX_STATUSES = 3;
 const STATUS_DURATION = 24 * 60 * 60 * 1000;
 
 // ===============================
+// AVAILABLE MOODS
+// ===============================
+
+const ALLOWED_MOODS = {
+    "Love": "😍",
+    "Romantic": "❤️",
+    "Cute": "🥰",
+    "Happy": "😊",
+    "Party": "🥳",
+    "Energetic": "🔥",
+    "Cool": "😎",
+    "Motivated": "💪",
+    "Sad": "😢",
+    "Heartbroken": "💔",
+    "Emotional": "🥺",
+    "Lonely": "😔",
+    "Angry": "😡",
+    "Crazy": "🤯",
+    "Sleepy": "😴",
+    "Peaceful": "🧘",
+    "Rainy": "🌧️",
+    "Night Vibes": "🌙",
+    "Dreamy": "✨",
+    "Grateful": "🙏",
+};
+
+// ===============================
 // CLOUDINARY
 // ===============================
 
@@ -42,10 +69,7 @@ cloudinary.config({
 
 const validateNote = (note) => {
     if (note === undefined || note === null) {
-        return {
-            valid: true,
-            note: "",
-        };
+        return { valid: true, note: "" };
     }
 
     if (typeof note !== "string") {
@@ -82,6 +106,37 @@ const validateNote = (note) => {
 };
 
 // ===============================
+// MOOD VALIDATION
+// ===============================
+
+const validateMood = (mood, moodEmoji) => {
+    if (!mood && !moodEmoji) {
+        return {
+            valid: true,
+            mood: "",
+            moodEmoji: "",
+        };
+    }
+
+    if (
+        typeof mood !== "string" ||
+        typeof moodEmoji !== "string" ||
+        ALLOWED_MOODS[mood] !== moodEmoji
+    ) {
+        return {
+            valid: false,
+            message: "Invalid mood selection",
+        };
+    }
+
+    return {
+        valid: true,
+        mood,
+        moodEmoji,
+    };
+};
+
+// ===============================
 // COUNT ACTIVE STATUSES
 // ===============================
 
@@ -96,7 +151,6 @@ const getActiveStatusCount = async (userId) => {
 
 // ===============================
 // DOWNLOAD EXISTING SONG
-// Only trusted Cloudinary URLs
 // ===============================
 
 const downloadSongAudio = (audioUrl) => {
@@ -106,7 +160,9 @@ const downloadSongAudio = (audioUrl) => {
         try {
             parsedUrl = new URL(audioUrl);
         } catch {
-            return reject(new Error("Invalid song audio URL"));
+            return reject(
+                new Error("Invalid song audio URL")
+            );
         }
 
         if (
@@ -114,21 +170,23 @@ const downloadSongAudio = (audioUrl) => {
             parsedUrl.hostname !== "res.cloudinary.com"
         ) {
             return reject(
-                new Error("Song audio must be hosted on Cloudinary")
+                new Error(
+                    "Song audio must be hosted on Cloudinary"
+                )
             );
         }
 
         const request = https.get(
             parsedUrl,
-            {
-                timeout: 60000,
-            },
+            { timeout: 60000 },
             (response) => {
                 if (response.statusCode !== 200) {
                     response.resume();
 
                     return reject(
-                        new Error("Unable to download selected song")
+                        new Error(
+                            "Unable to download selected song"
+                        )
                     );
                 }
 
@@ -136,10 +194,7 @@ const downloadSongAudio = (audioUrl) => {
                     response.headers["content-length"] || 0
                 );
 
-                if (
-                    contentLength &&
-                    contentLength > MAX_AUDIO_SIZE
-                ) {
+                if (contentLength > MAX_AUDIO_SIZE) {
                     response.destroy();
 
                     return reject(
@@ -155,7 +210,9 @@ const downloadSongAudio = (audioUrl) => {
 
                     if (totalSize > MAX_AUDIO_SIZE) {
                         response.destroy(
-                            new Error("Song audio exceeds 100 MB")
+                            new Error(
+                                "Song audio exceeds 100 MB"
+                            )
                         );
                         return;
                     }
@@ -236,7 +293,6 @@ const trimAudio = async (buffer) => {
         }
 
         return outputBuffer;
-
     } finally {
         await fs.promises.unlink(inputPath).catch(() => { });
         await fs.promises.unlink(outputPath).catch(() => { });
@@ -315,7 +371,6 @@ const cleanExpiredStatuses = async () => {
                 `${expiredStatuses.length} expired statuses cleaned`
             );
         }
-
     } catch (error) {
         console.error(
             "Status cleanup error:",
@@ -333,7 +388,6 @@ setInterval(
 
 // ===============================
 // GET PUBLIC STATUSES
-// GET /api/song-status
 // ===============================
 
 router.get("/", async (req, res) => {
@@ -343,16 +397,13 @@ router.get("/", async (req, res) => {
                 $gt: new Date(),
             },
         })
-            .sort({
-                createdAt: -1,
-            })
+            .sort({ createdAt: -1 })
             .lean();
 
         res.json({
             success: true,
             statuses,
         });
-
     } catch (error) {
         console.error(error);
 
@@ -364,7 +415,6 @@ router.get("/", async (req, res) => {
 
 // ===============================
 // GET MY ACTIVE STATUSES
-// GET /api/song-status/my
 // ===============================
 
 router.get(
@@ -378,9 +428,7 @@ router.get(
                     $gt: new Date(),
                 },
             })
-                .sort({
-                    createdAt: -1,
-                })
+                .sort({ createdAt: -1 })
                 .lean();
 
             res.json({
@@ -392,7 +440,6 @@ router.get(
                     MAX_STATUSES - statuses.length
                 ),
             });
-
         } catch (error) {
             console.error(error);
 
@@ -405,8 +452,6 @@ router.get(
 
 // ===============================
 // CREATE STATUS FROM EXISTING SONG
-// POST /api/song-status
-// Body: { songId, note }
 // ===============================
 
 router.post(
@@ -416,12 +461,11 @@ router.post(
         let uploadedPublicId = null;
 
         try {
-
-            console.log("========== STATUS NOTE DEBUG ==========");
-            console.log("Request body:", req.body);
-            console.log("Received note:", req.body.note);
-            console.log("Note type:", typeof req.body.note);
-            const { songId } = req.body;
+            const {
+                songId,
+                mood,
+                moodEmoji,
+            } = req.body;
 
             // Validate song ID
             if (
@@ -442,9 +486,21 @@ router.post(
                 });
             }
 
+            // Validate mood
+            const moodResult = validateMood(
+                mood,
+                moodEmoji
+            );
+
+            if (!moodResult.valid) {
+                return res.status(400).json({
+                    message: moodResult.message,
+                });
+            }
+
             const cleanNote = noteResult.note;
 
-            // Check existing active statuses
+            // Check active status limit
             const existingCount = await getActiveStatusCount(
                 req.user.userId
             );
@@ -460,7 +516,7 @@ router.post(
                 });
             }
 
-            // Find existing song
+            // Find song
             const song = await Song.findById(songId);
 
             if (!song) {
@@ -483,21 +539,6 @@ router.post(
             if (!user) {
                 return res.status(404).json({
                     message: "User not found",
-                });
-            }
-
-
-            // Maximum 3 active statuses per user
-            const activeStatusCount = await SongStatus.countDocuments({
-                user: user._id,
-                expiresAt: { $gt: new Date() },
-            });
-
-            if (activeStatusCount >= 3) {
-                return res.status(400).json({
-                    success: false,
-                    limitReached: true,
-                    message: "You can upload only 3 active statuses. Delete an old status first.",
                 });
             }
 
@@ -553,6 +594,9 @@ router.post(
 
                 note: cleanNote,
 
+                mood: moodResult.mood,
+                moodEmoji: moodResult.moodEmoji,
+
                 audioUrl: cloudResult.secure_url,
 
                 publicId: cloudResult.public_id,
@@ -582,12 +626,9 @@ router.post(
                 ),
                 limit: MAX_STATUSES,
             });
-
         } catch (error) {
             if (uploadedPublicId) {
-                await deleteCloudinaryAudio(
-                    uploadedPublicId
-                );
+                await deleteCloudinaryAudio(uploadedPublicId);
             }
 
             console.error(
@@ -596,7 +637,8 @@ router.post(
             );
 
             res.status(500).json({
-                message: error.message ||
+                message:
+                    error.message ||
                     "Song status upload failed",
             });
         }
@@ -605,7 +647,6 @@ router.post(
 
 // ===============================
 // DELETE OWN STATUS
-// DELETE /api/song-status/:id
 // ===============================
 
 router.delete(
@@ -639,7 +680,8 @@ router.delete(
                 req.user.userId.toString()
             ) {
                 return res.status(403).json({
-                    message: "You can only delete your own status",
+                    message:
+                        "You can only delete your own status",
                 });
             }
 
@@ -665,7 +707,6 @@ router.delete(
                 ),
                 limit: MAX_STATUSES,
             });
-
         } catch (error) {
             console.error(
                 "Status delete error:",
@@ -684,10 +725,14 @@ router.delete(
 // ===============================
 
 router.use((error, req, res, next) => {
-    console.error("Song status route error:", error);
+    console.error(
+        "Song status route error:",
+        error
+    );
 
     res.status(400).json({
-        message: error.message || "Song status error",
+        message:
+            error.message || "Song status error",
     });
 });
 
