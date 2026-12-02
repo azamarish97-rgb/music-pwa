@@ -116,7 +116,7 @@ function LazySongCard({
 
 function Home() {
 
- 
+
 
 
     const navigate = useNavigate();
@@ -2502,15 +2502,19 @@ function Home() {
                             onClick={handleAddStatus}
                             disabled={isLoggedIn && !canAddStatus}
                             className="
-                                flex shrink-0 items-center gap-2
-                                rounded-xl border px-3 py-2.5
-                                text-xs font-bold text-white
-                                transition duration-200
-                                hover:scale-105 hover:bg-white/10
-                                active:scale-95
-                                disabled:cursor-not-allowed
-                                disabled:opacity-50
-                            "
+    flex shrink-0 items-center justify-center gap-2
+    rounded-xl border px-4 py-2.5
+    text-xs font-bold text-white
+    transition-all duration-300 ease-out
+    hover:scale-105 hover:brightness-110
+    active:scale-95
+    disabled:cursor-not-allowed
+    disabled:opacity-40
+    disabled:scale-100
+    disabled:brightness-75
+    disabled:hover:scale-100
+    disabled:hover:brightness-75
+"
                             style={{
                                 borderColor: "var(--theme-border)",
                                 background: "var(--theme-soft)",
@@ -2613,10 +2617,10 @@ function Home() {
                                     "Music Lover";
 
 
-                                    
+
                                 const note = status.note || "";
 
-                                    
+
 
                                 const avatar =
                                     status.profilePicture ||
