@@ -16,9 +16,10 @@ const playlistRoutes = require("./routes/playlistRoutes");
 const queueRoutes = require("./routes/queueRoutes");
 const suggestionRoutes = require("./routes/suggestionRoutes");
 const videoPosterRoutes = require("./routes/videoPosterRoutes");
-
-// Recently Played
 const recentlyPlayedRoutes = require("./routes/recentlyPlayedRoutes");
+
+// SONG STATUS
+const songStatusRoutes = require("./routes/songStatusRoutes");
 
 // ===============================
 // ERROR MIDDLEWARE
@@ -53,56 +54,31 @@ app.use(
 // API ROUTES
 // ===============================
 
-app.use(
-    "/api/auth",
-    authRoutes
-);
+app.use("/api/auth", authRoutes);
 
-app.use(
-    "/api/songs",
-    songRoutes
-);
+app.use("/api/songs", songRoutes);
 
-app.use(
-    "/api/admin",
-    adminRoutes
-);
+app.use("/api/admin", adminRoutes);
 
-app.use(
-    "/api/user",
-    userRoutes
-);
+app.use("/api/user", userRoutes);
 
-app.use(
-    "/api/home",
-    homeRoutes
-);
+app.use("/api/home", homeRoutes);
 
-app.use(
-    "/api/playlists",
-    playlistRoutes
-);
+app.use("/api/playlists", playlistRoutes);
 
-app.use(
-    "/api/queue",
-    queueRoutes
-);
+app.use("/api/queue", queueRoutes);
 
-app.use(
-    "/api/suggestions",
-    suggestionRoutes
-);
+app.use("/api/suggestions", suggestionRoutes);
 
-// Recently Played
-app.use(
-    "/api/recently-played",
-    recentlyPlayedRoutes
-);
+app.use("/api/recently-played", recentlyPlayedRoutes);
 
-app.use(
-    "/api/video-posters",
-    videoPosterRoutes
-);
+app.use("/api/video-posters", videoPosterRoutes);
+
+// ===============================
+// SONG STATUS ROUTES
+// ===============================
+
+app.use("/api/song-status", songStatusRoutes);
 
 // ===============================
 // ROOT ROUTE
@@ -110,8 +86,7 @@ app.use(
 
 app.get("/", (req, res) => {
     res.json({
-        message:
-            "Music PWA API is running 🎵",
+        message: "Music PWA API is running 🎵",
     });
 });
 
@@ -142,8 +117,7 @@ app.use(errorHandler);
 // PORT
 // ===============================
 
-const PORT =
-    process.env.PORT || 5000;
+const PORT = process.env.PORT || 5000;
 
 // ===============================
 // MONGODB + SERVER
@@ -152,9 +126,7 @@ const PORT =
 mongoose
     .connect(process.env.MONGO_URI)
     .then(() => {
-        console.log(
-            "MongoDB Connected ✅"
-        );
+        console.log("MongoDB Connected ✅");
 
         console.log(
             "Cloudinary:",
@@ -163,22 +135,13 @@ mongoose
                 : "NOT CONFIGURED ❌"
         );
 
-        app.listen(
-            PORT,
-            "0.0.0.0",
-            () => {
-                console.log(
-                    `Server running on port ${PORT}`
-                );
-            }
-        );
+        app.listen(PORT, "0.0.0.0", () => {
+            console.log(
+                `Server running on port ${PORT}`
+            );
+        });
     })
     .catch((error) => {
-        console.error(
-            "MongoDB connection failed ❌"
-        );
-
-        console.error(
-            error.message
-        );
+        console.error("MongoDB connection failed ❌");
+        console.error(error.message);
     });
