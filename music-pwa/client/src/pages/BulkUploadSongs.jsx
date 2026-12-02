@@ -14,7 +14,7 @@ import { useNavigate } from "react-router-dom";
 
 import { useAuth } from "../context/AuthContext";
 
-const API_BASE = "https://music-pwa-production.up.railway.app";
+const API_BASE = "https://music-pwa-nee1.onrender.com";
 
 // Ek time pe kitne songs parallel upload honge.
 // Zyada karoge to Railway/Cloudinary timeout ya rate-limit kar sakta hai.
