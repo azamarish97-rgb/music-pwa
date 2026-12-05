@@ -1,3 +1,4 @@
+
 import {
   BrowserRouter,
   Routes,
@@ -6,11 +7,11 @@ import {
 
 import { AuthProvider } from "./context/AuthContext";
 import { MusicProvider } from "./context/MusicContext";
+import { MusicDiceProvider } from "./context/MusicDiceContext";
 
 import Navbar from "./components/Navbar";
 import MusicPlayer from "./components/MusicPlayer";
 import ProtectedRoute from "./components/ProtectedRoute";
-import Interact from "./pages/Interact";
 
 import Home from "./pages/Home";
 import Search from "./pages/Search";
@@ -30,221 +31,273 @@ import Album from "./pages/Album";
 import Artist from "./pages/Artist";
 import Genre from "./pages/Genre";
 import Suggestions from "./pages/Suggestions";
+
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminUsers from "./pages/AdminUsers";
 import AdminSongs from "./pages/AdminSongs";
 import AdminPosters from "./pages/AdminPosters";
 import VideoPosters from "./pages/VideoPosters";
-import BulkUploadSongs from "./pages/BulkUploadSongs"; // apna sahi path daalo
+import BulkUploadSongs from "./pages/BulkUploadSongs";
+
 import SongStatusUpload from "./pages/SongStatusUpload";
+import Interact from "./pages/Interact";
+import MusicDiceParty from "./pages/MusicDiceParty";
 
 function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
         <MusicProvider>
-          <div className="min-h-screen bg-black text-white">
+          <MusicDiceProvider>
 
-            <Navbar />
+            <div className="min-h-screen bg-black text-white">
 
-            <main className="pb-24">
-              <Routes>
+              <Navbar />
 
-                <Route
-                  path="/"
-                  element={<Home />}
-                />
+              <main className="pb-24">
 
-                <Route
-                  path="/search"
-                  element={<Search />}
-                />
+                <Routes>
 
-                <Route
-                  path="/upload"
-                  element={
-                    <ProtectedRoute>
-                      <Upload />
-                    </ProtectedRoute>
-                  }
-                />
+                  {/* HOME */}
 
-                <Route
-                  path="/login"
-                  element={<Login />}
-                />
+                  <Route
+                    path="/"
+                    element={<Home />}
+                  />
 
-                <Route
-                  path="/signup"
-                  element={<Signup />}
-                />
+                  {/* SEARCH */}
 
-                {/* FORGOT PASSWORD */}
+                  <Route
+                    path="/search"
+                    element={<Search />}
+                  />
 
-                <Route
-                  path="/forgot-password"
-                  element={<ForgotPassword />}
-                />
+                  {/* MUSIC DICE PARTY */}
 
-                {/* RESET PASSWORD */}
+                  <Route
+                    path="/music-dice-party"
+                    element={<MusicDiceParty />}
+                  />
 
-                <Route
-                  path="/reset-password/:token"
-                  element={<ResetPassword />}
-                />
+                  {/* INTERACT */}
 
-                <Route path="/interact" element={<Interact />} />
+                  <Route
+                    path="/interact"
+                    element={<Interact />}
+                  />
 
-                <Route
-                  path="/profile"
-                  element={
-                    <ProtectedRoute>
-                      <Profile />
-                    </ProtectedRoute>
-                  }
-                />
+                  {/* AUTH */}
 
-                <Route
-                  path="/my-songs"
-                  element={
-                    <ProtectedRoute>
-                      <MySongs />
-                    </ProtectedRoute>
-                  }
-                />
+                  <Route
+                    path="/login"
+                    element={<Login />}
+                  />
 
-                <Route
-                  path="/library"
-                  element={
-                    <ProtectedRoute>
-                      <Library />
-                    </ProtectedRoute>
-                  }
-                />
+                  <Route
+                    path="/signup"
+                    element={<Signup />}
+                  />
 
-                <Route
-                  path="/recently-played"
-                  element={
-                    <ProtectedRoute>
-                      <RecentlyPlayed />
-                    </ProtectedRoute>
-                  }
-                />
+                  <Route
+                    path="/forgot-password"
+                    element={<ForgotPassword />}
+                  />
 
-                <Route
-                  path="/queue"
-                  element={
-                    <ProtectedRoute>
-                      <Queue />
-                    </ProtectedRoute>
-                  }
-                />
+                  <Route
+                    path="/reset-password/:token"
+                    element={<ResetPassword />}
+                  />
 
-                <Route
-                  path="/playlists"
-                  element={
-                    <ProtectedRoute>
-                      <Playlists />
-                    </ProtectedRoute>
-                  }
-                />
+                  {/* UPLOAD */}
 
-                <Route
-                  path="/playlists/:playlistId"
-                  element={
-                    <ProtectedRoute>
-                      <PlaylistDetail />
-                    </ProtectedRoute>
-                  }
-                />
+                  <Route
+                    path="/upload"
+                    element={
+                      <ProtectedRoute>
+                        <Upload />
+                      </ProtectedRoute>
+                    }
+                  />
 
-                <Route
-                  path="/album/:albumName"
-                  element={<Album />}
-                />
+                  {/* PROFILE */}
 
-                <Route
-                  path="/artist/:artistName"
-                  element={<Artist />}
-                />
+                  <Route
+                    path="/profile"
+                    element={
+                      <ProtectedRoute>
+                        <Profile />
+                      </ProtectedRoute>
+                    }
+                  />
 
-                <Route
-                  path="/genre/:genreName"
-                  element={<Genre />}
-                />
+                  {/* MY SONGS */}
 
-                <Route
-                  path="/suggestions"
-                  element={<Suggestions />}
-                />
+                  <Route
+                    path="/my-songs"
+                    element={
+                      <ProtectedRoute>
+                        <MySongs />
+                      </ProtectedRoute>
+                    }
+                  />
 
-                <Route
-                  path="/admin"
-                  element={
-                    <ProtectedRoute>
-                      <AdminDashboard />
-                    </ProtectedRoute>
-                  }
-                />
+                  {/* LIBRARY */}
 
-                <Route
-                  path="/admin/users"
-                  element={
-                    <ProtectedRoute>
-                      <AdminUsers />
-                    </ProtectedRoute>
-                  }
-                />
+                  <Route
+                    path="/library"
+                    element={
+                      <ProtectedRoute>
+                        <Library />
+                      </ProtectedRoute>
+                    }
+                  />
 
-                <Route
-                  path="/admin/songs"
-                  element={
-                    <ProtectedRoute>
-                      <AdminSongs />
-                    </ProtectedRoute>
-                  }
-                />
+                  {/* RECENTLY PLAYED */}
 
-                <Route
-                  path="/admin/posters"
-                  element={
-                    <ProtectedRoute>
-                      <AdminPosters />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/admin/video-posters"
-                  element={
-                    <ProtectedRoute>
-                      <VideoPosters />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/admin/songs/bulk"
-                  element={
-                    <ProtectedRoute>
-                      <BulkUploadSongs />
-                    </ProtectedRoute>
-                  }
-                />
+                  <Route
+                    path="/recently-played"
+                    element={
+                      <ProtectedRoute>
+                        <RecentlyPlayed />
+                      </ProtectedRoute>
+                    }
+                  />
 
-                <Route
-                  path="/song-status-upload"
-                  element={
-                    <ProtectedRoute>
-                      <SongStatusUpload />
-                    </ProtectedRoute>
-                  }
-                />
+                  {/* QUEUE */}
 
-              </Routes>
-            </main>
+                  <Route
+                    path="/queue"
+                    element={
+                      <ProtectedRoute>
+                        <Queue />
+                      </ProtectedRoute>
+                    }
+                  />
 
-            <MusicPlayer />
+                  {/* PLAYLISTS */}
 
-          </div>
+                  <Route
+                    path="/playlists"
+                    element={
+                      <ProtectedRoute>
+                        <Playlists />
+                      </ProtectedRoute>
+                    }
+                  />
+
+                  <Route
+                    path="/playlists/:playlistId"
+                    element={
+                      <ProtectedRoute>
+                        <PlaylistDetail />
+                      </ProtectedRoute>
+                    }
+                  />
+
+                  {/* ALBUM */}
+
+                  <Route
+                    path="/album/:albumName"
+                    element={<Album />}
+                  />
+
+                  {/* ARTIST */}
+
+                  <Route
+                    path="/artist/:artistName"
+                    element={<Artist />}
+                  />
+
+                  {/* GENRE */}
+
+                  <Route
+                    path="/genre/:genreName"
+                    element={<Genre />}
+                  />
+
+                  {/* SUGGESTIONS */}
+
+                  <Route
+                    path="/suggestions"
+                    element={<Suggestions />}
+                  />
+
+                  {/* ADMIN */}
+
+                  <Route
+                    path="/admin"
+                    element={
+                      <ProtectedRoute>
+                        <AdminDashboard />
+                      </ProtectedRoute>
+                    }
+                  />
+
+                  <Route
+                    path="/admin/users"
+                    element={
+                      <ProtectedRoute>
+                        <AdminUsers />
+                      </ProtectedRoute>
+                    }
+                  />
+
+                  <Route
+                    path="/admin/songs"
+                    element={
+                      <ProtectedRoute>
+                        <AdminSongs />
+                      </ProtectedRoute>
+                    }
+                  />
+
+                  <Route
+                    path="/admin/posters"
+                    element={
+                      <ProtectedRoute>
+                        <AdminPosters />
+                      </ProtectedRoute>
+                    }
+                  />
+
+                  <Route
+                    path="/admin/video-posters"
+                    element={
+                      <ProtectedRoute>
+                        <VideoPosters />
+                      </ProtectedRoute>
+                    }
+                  />
+
+                  <Route
+                    path="/admin/songs/bulk"
+                    element={
+                      <ProtectedRoute>
+                        <BulkUploadSongs />
+                      </ProtectedRoute>
+                    }
+                  />
+
+                  {/* SONG STATUS */}
+
+                  <Route
+                    path="/song-status-upload"
+                    element={
+                      <ProtectedRoute>
+                        <SongStatusUpload />
+                      </ProtectedRoute>
+                    }
+                  />
+
+                </Routes>
+
+              </main>
+
+              <MusicPlayer />
+
+            </div>
+
+          </MusicDiceProvider>
         </MusicProvider>
       </AuthProvider>
     </BrowserRouter>

@@ -30,6 +30,7 @@ import SongCard from "../components/SongCard";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
 
+
 // ======================================================
 // LAZY SONG CARD
 // ======================================================
@@ -2871,6 +2872,69 @@ function Home() {
                                 Explore everyone's song status
                             </p>
                         </div>
+                    </div>
+                </button>
+
+
+                {/* ==================================================
+    MUSIC DICE PARTY
+   ================================================== */}
+
+                <button
+                    onClick={() => navigate("/music-dice-party")}
+                    className="
+        group relative mb-8 mt-5
+        w-full overflow-hidden rounded-3xl
+        border border-purple-500/30
+        bg-gradient-to-r from-purple-950 via-zinc-950 to-pink-950
+        p-5 text-left shadow-xl
+        transition duration-300
+        hover:scale-[1.01] hover:border-purple-400/60
+        active:scale-[0.98]
+    "
+                >
+                    <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-purple-500/20 blur-3xl" />
+
+                    <div className="relative z-10 flex items-center gap-4">
+
+                        <div className="
+            flex h-16 w-16 shrink-0
+            items-center justify-center
+            rounded-2xl border border-purple-400/30
+            bg-purple-500/20 text-4xl
+            shadow-lg
+        ">
+                            🎲
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                                <h2 className="text-lg font-black text-white sm:text-xl">
+                                    Music Dice Party
+                                </h2>
+
+                                <span className="
+                    rounded-full bg-green-500/15
+                    px-2 py-1 text-[9px]
+                    font-bold text-green-400
+                ">
+                                    LIVE GAME
+                                </span>
+                            </div>
+
+                            <p className="mt-1 text-xs text-zinc-400 sm:text-sm">
+                                Roll the dice, earn points and beat your friends!
+                            </p>
+
+                            <p className="mt-2 text-xs font-bold text-purple-300">
+                                Play Now →
+                            </p>
+                        </div>
+
+                        <ChevronRight
+                            size={24}
+                            className="shrink-0 text-purple-300 transition group-hover:translate-x-1"
+                        />
                     </div>
                 </button>
 
