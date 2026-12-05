@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 
 import {
@@ -6,6 +7,7 @@ import {
     Library,
     Upload,
     LogIn,
+    LogOut,
     User,
     MessageSquarePlus,
     ShieldCheck,
@@ -18,43 +20,24 @@ import {
 import { Link, useLocation } from "react-router-dom";
 
 import { useAuth } from "../context/AuthContext";
+import { useMusicDice } from "../context/MusicDiceContext";
 
 function Navbar() {
     const location = useLocation();
 
     const { user, isLoggedIn } = useAuth();
+    const { room, leaveRoom } = useMusicDice();
 
     const isAdmin =
         isLoggedIn && user?.role === "admin";
 
-    const [showTheme, setShowTheme] =
-        useState(false);
+    const [showTheme, setShowTheme] = useState(false);
 
-    {/* SONG STATUS */ }
+    const handleLeaveRoom = async () => {
+        if (!room) return;
 
-    <Link
-        to="/song-status-upload"
-        title="Upload Song Status"
-        className="
-        flex
-        items-center
-        gap-2
-        rounded-xl
-        px-3
-        py-2.5
-        text-sm
-        font-semibold
-        text-white
-        transition
-        hover:brightness-110
-    "
-        style={{
-            backgroundColor: "var(--theme)",
-        }}
-    >
-        <Radio size={17} />
-        <span>Song Status</span>
-    </Link>
+        await leaveRoom();
+    };
 
     const themes = [
         {
@@ -144,9 +127,7 @@ function Navbar() {
         },
         {
             name: "Library",
-            path: isLoggedIn
-                ? "/library"
-                : "/login",
+            path: isLoggedIn ? "/library" : "/login",
             icon: Library,
         },
         {
@@ -170,38 +151,14 @@ function Navbar() {
     };
 
     const applyTheme = (theme) => {
-        const root =
-            document.documentElement;
+        const root = document.documentElement;
 
-        root.style.setProperty(
-            "--theme",
-            theme.color
-        );
-
-        root.style.setProperty(
-            "--theme-light",
-            theme.light
-        );
-
-        root.style.setProperty(
-            "--theme-dark",
-            theme.dark
-        );
-
-        root.style.setProperty(
-            "--theme-soft",
-            theme.soft
-        );
-
-        root.style.setProperty(
-            "--theme-border",
-            theme.border
-        );
-
-        root.style.setProperty(
-            "--theme-glow",
-            theme.glow
-        );
+        root.style.setProperty("--theme", theme.color);
+        root.style.setProperty("--theme-light", theme.light);
+        root.style.setProperty("--theme-dark", theme.dark);
+        root.style.setProperty("--theme-soft", theme.soft);
+        root.style.setProperty("--theme-border", theme.border);
+        root.style.setProperty("--theme-glow", theme.glow);
 
         localStorage.setItem(
             "arish-music-theme",
@@ -212,83 +169,171 @@ function Navbar() {
     };
 
     useEffect(() => {
-        const savedTheme =
-            localStorage.getItem(
-                "arish-music-theme"
-            );
+        const savedTheme = localStorage.getItem(
+            "arish-music-theme"
+        );
 
         if (!savedTheme) return;
 
         try {
-            const theme =
-                JSON.parse(savedTheme);
+            const theme = JSON.parse(savedTheme);
+            const root = document.documentElement;
 
-            const root =
-                document.documentElement;
-
-            root.style.setProperty(
-                "--theme",
-                theme.color
-            );
-
-            root.style.setProperty(
-                "--theme-light",
-                theme.light
-            );
-
-            root.style.setProperty(
-                "--theme-dark",
-                theme.dark
-            );
-
-            root.style.setProperty(
-                "--theme-soft",
-                theme.soft
-            );
-
-            root.style.setProperty(
-                "--theme-border",
-                theme.border
-            );
-
-            root.style.setProperty(
-                "--theme-glow",
-                theme.glow
-            );
+            root.style.setProperty("--theme", theme.color);
+            root.style.setProperty("--theme-light", theme.light);
+            root.style.setProperty("--theme-dark", theme.dark);
+            root.style.setProperty("--theme-soft", theme.soft);
+            root.style.setProperty("--theme-border", theme.border);
+            root.style.setProperty("--theme-glow", theme.glow);
         } catch (error) {
-            console.error(
-                "Theme load error:",
-                error
-            );
+            console.error("Theme load error:", error);
         }
     }, []);
 
     const getCurrentTheme = () => {
-        const savedTheme =
-            localStorage.getItem(
-                "arish-music-theme"
-            );
+        const savedTheme = localStorage.getItem(
+            "arish-music-theme"
+        );
 
         if (!savedTheme) {
             return themes[0].color;
         }
 
         try {
-            return JSON.parse(savedTheme)
-                .color;
+            return JSON.parse(savedTheme).color;
         } catch {
             return themes[0].color;
         }
     };
 
-    const currentTheme =
-        getCurrentTheme();
+    const currentTheme = getCurrentTheme();
+
+    const renderThemePicker = (mobile = false) => (
+        <div className="relative">
+            <button
+                onClick={() => setShowTheme((prev) => !prev)}
+                title="Change theme"
+                className={`
+                    flex
+                    ${mobile ? "h-10 w-10 rounded-full" : "h-10 w-10 rounded-xl"}
+                    items-center
+                    justify-center
+                    border
+                    border-white/10
+                    bg-zinc-900
+                    text-zinc-300
+                    transition
+                    hover:bg-zinc-800
+                    hover:text-white
+                `}
+            >
+                <Palette size={18} />
+            </button>
+
+            {showTheme && (
+                <div
+                    className={`
+                        absolute
+                        right-0
+                        top-12
+                        z-[100]
+                        ${mobile ? "w-52" : "w-56"}
+                        rounded-2xl
+                        border
+                        border-white/10
+                        bg-zinc-950
+                        p-3
+                        shadow-2xl
+                    `}
+                >
+                    <div className="mb-3">
+                        <p className="text-sm font-semibold text-white">
+                            {mobile ? "Theme" : "Choose Theme"}
+                        </p>
+
+                        <p className="mt-1 text-[11px] text-zinc-500">
+                            Choose your music app color
+                        </p>
+                    </div>
+
+                    <div className="grid grid-cols-4 gap-3">
+                        {themes.map((theme) => {
+                            const selected =
+                                currentTheme === theme.color;
+
+                            return (
+                                <button
+                                    key={theme.name}
+                                    onClick={() => applyTheme(theme)}
+                                    title={theme.name}
+                                    className="
+                                        relative
+                                        flex
+                                        h-10
+                                        w-10
+                                        items-center
+                                        justify-center
+                                        rounded-full
+                                        border
+                                        border-white/10
+                                        transition
+                                        hover:scale-110
+                                        active:scale-95
+                                    "
+                                    style={{
+                                        backgroundColor: theme.color,
+                                    }}
+                                >
+                                    {selected && (
+                                        <Check
+                                            size={18}
+                                            className="text-white"
+                                            strokeWidth={3}
+                                        />
+                                    )}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+
+    const renderLeaveRoomButton = (mobile = false) => {
+        if (!room) return null;
+
+        return (
+            <button
+                onClick={handleLeaveRoom}
+                title="Leave Music Dice Room"
+                className={`
+                    flex
+                    items-center
+                    justify-center
+                    gap-2
+                    border
+                    border-red-500/30
+                    bg-red-500/10
+                    font-semibold
+                    text-red-400
+                    transition
+                    hover:bg-red-500/20
+                    ${mobile
+                        ? "h-10 rounded-full px-3 text-xs"
+                        : "rounded-xl px-3 py-2.5 text-sm"
+                    }
+                `}
+            >
+                <LogOut size={mobile ? 16 : 17} />
+                <span>{mobile ? "Leave" : "Leave Room"}</span>
+            </button>
+        );
+    };
 
     return (
         <>
-            {/* =====================================================
-                DESKTOP NAVBAR
-            ====================================================== */}
+            {/* DESKTOP NAVBAR */}
 
             <nav
                 className="
@@ -335,8 +380,7 @@ function Navbar() {
                                 group-hover:scale-105
                             "
                             style={{
-                                backgroundColor:
-                                    "var(--theme)",
+                                backgroundColor: "var(--theme)",
                             }}
                         >
                             <Music2 size={20} />
@@ -357,22 +401,13 @@ function Navbar() {
 
                     <div className="flex items-center gap-1 rounded-2xl border border-white/10 bg-zinc-950/80 p-1">
                         {navItems.map((item) => {
-                            const Icon =
-                                item.icon;
-
-                            const active =
-                                isActive(
-                                    item.path
-                                );
+                            const Icon = item.icon;
+                            const active = isActive(item.path);
 
                             return (
                                 <Link
-                                    key={
-                                        item.name
-                                    }
-                                    to={
-                                        item.path
-                                    }
+                                    key={item.name}
+                                    to={item.path}
                                     className={`
                                         flex
                                         items-center
@@ -392,28 +427,17 @@ function Navbar() {
                                     style={
                                         active
                                             ? {
-                                                backgroundColor:
-                                                    "var(--theme)",
+                                                backgroundColor: "var(--theme)",
                                             }
                                             : {}
                                     }
                                 >
                                     <Icon
-                                        size={
-                                            17
-                                        }
-                                        strokeWidth={
-                                            active
-                                                ? 2.3
-                                                : 2
-                                        }
+                                        size={17}
+                                        strokeWidth={active ? 2.3 : 2}
                                     />
 
-                                    <span>
-                                        {
-                                            item.name
-                                        }
-                                    </span>
+                                    <span>{item.name}</span>
                                 </Link>
                             );
                         })}
@@ -422,131 +446,9 @@ function Navbar() {
                     {/* RIGHT SIDE */}
 
                     <div className="flex items-center gap-2">
-                        {/* THEME */}
+                        {renderLeaveRoomButton()}
 
-                        <div className="relative">
-                            <button
-                                onClick={() =>
-                                    setShowTheme(
-                                        (prev) =>
-                                            !prev
-                                    )
-                                }
-                                title="Change theme"
-                                className="
-                                    flex
-                                    h-10
-                                    w-10
-                                    items-center
-                                    justify-center
-                                    rounded-xl
-                                    border
-                                    border-white/10
-                                    bg-zinc-900
-                                    text-zinc-300
-                                    transition
-                                    hover:bg-zinc-800
-                                    hover:text-white
-                                "
-                            >
-                                <Palette
-                                    size={
-                                        18
-                                    }
-                                />
-                            </button>
-
-                            {showTheme && (
-                                <div
-                                    className="
-                                        absolute
-                                        right-0
-                                        top-12
-                                        z-[100]
-                                        w-56
-                                        rounded-2xl
-                                        border
-                                        border-white/10
-                                        bg-zinc-950
-                                        p-3
-                                        shadow-2xl
-                                    "
-                                >
-                                    <div className="mb-3">
-                                        <p className="text-sm font-semibold text-white">
-                                            Choose
-                                            Theme
-                                        </p>
-
-                                        <p className="mt-1 text-[11px] text-zinc-500">
-                                            Change
-                                            your
-                                            music
-                                            app
-                                            color
-                                        </p>
-                                    </div>
-
-                                    <div className="grid grid-cols-4 gap-3">
-                                        {themes.map(
-                                            (
-                                                theme
-                                            ) => {
-                                                const selected =
-                                                    currentTheme ===
-                                                    theme.color;
-
-                                                return (
-                                                    <button
-                                                        key={
-                                                            theme.name
-                                                        }
-                                                        onClick={() =>
-                                                            applyTheme(
-                                                                theme
-                                                            )
-                                                        }
-                                                        title={
-                                                            theme.name
-                                                        }
-                                                        className="
-                                                            relative
-                                                            flex
-                                                            h-10
-                                                            w-10
-                                                            items-center
-                                                            justify-center
-                                                            rounded-full
-                                                            border-2
-                                                            border-white/10
-                                                            transition
-                                                            hover:scale-110
-                                                            active:scale-95
-                                                        "
-                                                        style={{
-                                                            backgroundColor:
-                                                                theme.color,
-                                                        }}
-                                                    >
-                                                        {selected && (
-                                                            <Check
-                                                                size={
-                                                                    18
-                                                                }
-                                                                className="text-white"
-                                                                strokeWidth={
-                                                                    3
-                                                                }
-                                                            />
-                                                        )}
-                                                    </button>
-                                                );
-                                            }
-                                        )}
-                                    </div>
-                                </div>
-                            )}
-                        </div>
+                        {renderThemePicker()}
 
                         {/* ADMIN */}
 
@@ -564,33 +466,21 @@ function Navbar() {
                                     text-sm
                                     font-medium
                                     transition
-                                    ${isActive(
-                                    "/admin"
-                                )
+                                    ${isActive("/admin")
                                         ? "text-white"
                                         : "border border-red-500/20 bg-red-500/5 text-red-400 hover:bg-red-500/10 hover:text-red-300"
                                     }
                                 `}
                                 style={
-                                    isActive(
-                                        "/admin"
-                                    )
+                                    isActive("/admin")
                                         ? {
-                                            backgroundColor:
-                                                "var(--theme)",
+                                            backgroundColor: "var(--theme)",
                                         }
                                         : {}
                                 }
                             >
-                                <ShieldCheck
-                                    size={
-                                        17
-                                    }
-                                />
-
-                                <span>
-                                    Admin
-                                </span>
+                                <ShieldCheck size={17} />
+                                <span>Admin</span>
                             </Link>
                         )}
 
@@ -611,35 +501,24 @@ function Navbar() {
                                     text-sm
                                     font-medium
                                     transition
-                                    ${isActive(
-                                    "/profile"
-                                )
+                                    ${isActive("/profile")
                                         ? "text-white"
                                         : "border-white/10 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white"
                                     }
                                 `}
                                 style={
-                                    isActive(
-                                        "/profile"
-                                    )
+                                    isActive("/profile")
                                         ? {
-                                            borderColor:
-                                                "var(--theme)",
-                                            backgroundColor:
-                                                "var(--theme)",
+                                            borderColor: "var(--theme)",
+                                            backgroundColor: "var(--theme)",
                                         }
                                         : {}
                                 }
                             >
-                                <User
-                                    size={
-                                        17
-                                    }
-                                />
+                                <User size={17} />
 
                                 <span className="max-w-24 truncate">
-                                    {user?.username ||
-                                        "Profile"}
+                                    {user?.username || "Profile"}
                                 </span>
                             </Link>
                         ) : (
@@ -659,28 +538,18 @@ function Navbar() {
                                     hover:brightness-110
                                 "
                                 style={{
-                                    backgroundColor:
-                                        "var(--theme)",
+                                    backgroundColor: "var(--theme)",
                                 }}
                             >
-                                <LogIn
-                                    size={
-                                        17
-                                    }
-                                />
-
-                                <span>
-                                    Login
-                                </span>
+                                <LogIn size={17} />
+                                <span>Login</span>
                             </Link>
                         )}
                     </div>
                 </div>
             </nav>
 
-            {/* =====================================================
-                MOBILE TOP HEADER
-            ====================================================== */}
+            {/* MOBILE TOP HEADER */}
 
             <header
                 className="
@@ -717,8 +586,7 @@ function Navbar() {
                             shadow-lg
                         "
                         style={{
-                            backgroundColor:
-                                "var(--theme)",
+                            backgroundColor: "var(--theme)",
                         }}
                     >
                         <Music2 size={19} />
@@ -738,123 +606,9 @@ function Navbar() {
                 {/* RIGHT */}
 
                 <div className="flex items-center gap-2">
-                    {/* THEME */}
+                    {renderLeaveRoomButton(true)}
 
-                    <div className="relative">
-                        <button
-                            onClick={() =>
-                                setShowTheme(
-                                    (prev) =>
-                                        !prev
-                                )
-                            }
-                            title="Theme"
-                            className="
-                                flex
-                                h-10
-                                w-10
-                                items-center
-                                justify-center
-                                rounded-full
-                                border
-                                border-white/10
-                                bg-zinc-900
-                                text-zinc-300
-                            "
-                        >
-                            <Palette
-                                size={18}
-                            />
-                        </button>
-
-                        {showTheme && (
-                            <div
-                                className="
-                                    absolute
-                                    right-0
-                                    top-12
-                                    z-[100]
-                                    w-52
-                                    rounded-2xl
-                                    border
-                                    border-white/10
-                                    bg-zinc-950
-                                    p-3
-                                    shadow-2xl
-                                "
-                            >
-                                <div className="mb-3">
-                                    <p className="text-sm font-semibold text-white">
-                                        Theme
-                                    </p>
-
-                                    <p className="mt-1 text-[11px] text-zinc-500">
-                                        Choose
-                                        your
-                                        color
-                                    </p>
-                                </div>
-
-                                <div className="grid grid-cols-4 gap-3">
-                                    {themes.map(
-                                        (
-                                            theme
-                                        ) => {
-                                            const selected =
-                                                currentTheme ===
-                                                theme.color;
-
-                                            return (
-                                                <button
-                                                    key={
-                                                        theme.name
-                                                    }
-                                                    onClick={() =>
-                                                        applyTheme(
-                                                            theme
-                                                        )
-                                                    }
-                                                    title={
-                                                        theme.name
-                                                    }
-                                                    className="
-                                                        relative
-                                                        flex
-                                                        h-9
-                                                        w-9
-                                                        items-center
-                                                        justify-center
-                                                        rounded-full
-                                                        border
-                                                        border-white/10
-                                                        transition
-                                                        hover:scale-110
-                                                        active:scale-95
-                                                    "
-                                                    style={{
-                                                        backgroundColor:
-                                                            theme.color,
-                                                    }}
-                                                >
-                                                    {selected && (
-                                                        <Check
-                                                            size={
-                                                                16
-                                                            }
-                                                            className="text-white"
-                                                            strokeWidth={
-                                                                3
-                                                            }
-                                                        />
-                                                    )}
-                                                </button>
-                                            );
-                                        }
-                                    )}
-                                </div>
-                            </div>
-                        )}
-                    </div>
+                    {renderThemePicker(true)}
 
                     {/* ADMIN */}
 
@@ -869,28 +623,21 @@ function Navbar() {
                                 justify-center
                                 rounded-full
                                 transition
-                                ${isActive(
-                                "/admin"
-                            )
+                                ${isActive("/admin")
                                     ? "text-white"
                                     : "border border-red-500/20 bg-red-500/10 text-red-400"
                                 }
                             `}
                             style={
-                                isActive(
-                                    "/admin"
-                                )
+                                isActive("/admin")
                                     ? {
-                                        backgroundColor:
-                                            "var(--theme)",
+                                        backgroundColor: "var(--theme)",
                                     }
                                     : {}
                             }
                             title="Admin"
                         >
-                            <ShieldCheck
-                                size={19}
-                            />
+                            <ShieldCheck size={19} />
                         </Link>
                     )}
 
@@ -906,28 +653,21 @@ function Navbar() {
                             justify-center
                             rounded-full
                             transition
-                            ${isActive(
-                            "/suggestions"
-                        )
+                            ${isActive("/suggestions")
                                 ? "text-white"
                                 : "border border-white/10 bg-zinc-900 text-zinc-300 hover:bg-zinc-800"
                             }
                         `}
                         style={
-                            isActive(
-                                "/suggestions"
-                            )
+                            isActive("/suggestions")
                                 ? {
-                                    backgroundColor:
-                                        "var(--theme)",
+                                    backgroundColor: "var(--theme)",
                                 }
                                 : {}
                         }
                         title="Suggestions"
                     >
-                        <MessageSquarePlus
-                            size={19}
-                        />
+                        <MessageSquarePlus size={19} />
                     </Link>
 
                     {/* PROFILE / LOGIN */}
@@ -947,35 +687,24 @@ function Navbar() {
                                 text-sm
                                 font-medium
                                 transition
-                                ${isActive(
-                                "/profile"
-                            )
+                                ${isActive("/profile")
                                     ? "text-white"
                                     : "border-white/10 bg-zinc-900 text-zinc-300"
                                 }
                             `}
                             style={
-                                isActive(
-                                    "/profile"
-                                )
+                                isActive("/profile")
                                     ? {
-                                        borderColor:
-                                            "var(--theme)",
-                                        backgroundColor:
-                                            "var(--theme)",
+                                        borderColor: "var(--theme)",
+                                        backgroundColor: "var(--theme)",
                                     }
                                     : {}
                             }
                         >
-                            <User
-                                size={
-                                    17
-                                }
-                            />
+                            <User size={17} />
 
                             <span className="truncate">
-                                {user?.username ||
-                                    "Profile"}
+                                {user?.username || "Profile"}
                             </span>
                         </Link>
                     ) : (
@@ -993,45 +722,35 @@ function Navbar() {
                                 text-white
                             "
                             style={{
-                                backgroundColor:
-                                    "var(--theme)",
+                                backgroundColor: "var(--theme)",
                             }}
                         >
-                            <LogIn
-                                size={17}
-                            />
-
-                            <span>
-                                Login
-                            </span>
+                            <LogIn size={17} />
+                            <span>Login</span>
                         </Link>
                     )}
                 </div>
             </header>
 
-            {/* =====================================================
-                MOBILE BOTTOM NAVBAR
-            ====================================================== */}
-
+            {/* MOBILE BOTTOM NAVBAR */}
 
             <nav
                 className="
-        fixed
-        bottom-0
-        left-0
-        right-0
-        z-50
-        border-t
-        border-white/10
-        bg-black/95
-        px-2
-        pb-[env(safe-area-inset-bottom)]
-        backdrop-blur-xl
-        md:hidden
-    "
+                    fixed
+                    bottom-0
+                    left-0
+                    right-0
+                    z-50
+                    border-t
+                    border-white/10
+                    bg-black/95
+                    px-2
+                    pb-[env(safe-area-inset-bottom)]
+                    backdrop-blur-xl
+                    md:hidden
+                "
             >
                 <div className="mx-auto grid max-w-md grid-cols-5">
-
                     {navItems
                         .filter((item) => item.name !== "Suggestions")
                         .map((item) => {
@@ -1043,31 +762,33 @@ function Navbar() {
                                     key={item.name}
                                     to={item.path}
                                     className="
-                            flex
-                            min-h-[64px]
-                            flex-col
-                            items-center
-                            justify-center
-                        "
+                                        flex
+                                        min-h-[64px]
+                                        flex-col
+                                        items-center
+                                        justify-center
+                                    "
                                 >
                                     <div
                                         className={`
-                                flex
-                                h-9
-                                min-w-[48px]
-                                items-center
-                                justify-center
-                                rounded-xl
-                                transition-all
-                                duration-200
-                                ${active
+                                            flex
+                                            h-9
+                                            min-w-[48px]
+                                            items-center
+                                            justify-center
+                                            rounded-xl
+                                            transition-all
+                                            duration-200
+                                            ${active
                                                 ? "text-white shadow-lg"
                                                 : "text-zinc-500"
                                             }
-                            `}
+                                        `}
                                         style={
                                             active
-                                                ? { backgroundColor: "var(--theme)" }
+                                                ? {
+                                                    backgroundColor: "var(--theme)",
+                                                }
                                                 : {}
                                         }
                                     >
@@ -1079,17 +800,19 @@ function Navbar() {
 
                                     <span
                                         className={`
-                                mt-1
-                                text-[10px]
-                                font-medium
-                                ${active
+                                            mt-1
+                                            text-[10px]
+                                            font-medium
+                                            ${active
                                                 ? "text-white"
                                                 : "text-zinc-500"
                                             }
-                            `}
+                                        `}
                                         style={
                                             active
-                                                ? { color: "var(--theme-light)" }
+                                                ? {
+                                                    color: "var(--theme-light)",
+                                                }
                                                 : {}
                                         }
                                     >
@@ -1104,23 +827,23 @@ function Navbar() {
                     <Link
                         to="/song-status-upload"
                         className="
-                flex
-                min-h-[64px]
-                flex-col
-                items-center
-                justify-center
-            "
+                            flex
+                            min-h-[64px]
+                            flex-col
+                            items-center
+                            justify-center
+                        "
                     >
                         <div
                             className="
-                    flex
-                    h-9
-                    min-w-[48px]
-                    items-center
-                    justify-center
-                    rounded-xl
-                    text-white
-                "
+                                flex
+                                h-9
+                                min-w-[48px]
+                                items-center
+                                justify-center
+                                rounded-xl
+                                text-white
+                            "
                             style={{
                                 backgroundColor:
                                     location.pathname === "/song-status-upload"
@@ -1143,7 +866,6 @@ function Navbar() {
                             Status
                         </span>
                     </Link>
-
                 </div>
             </nav>
         </>

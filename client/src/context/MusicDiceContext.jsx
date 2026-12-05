@@ -26,7 +26,6 @@ export function MusicDiceProvider({ children }) {
     const [lastRoll, setLastRoll] = useState(null);
     const [reactions, setReactions] = useState([]);
     const [messages, setMessages] = useState([]);
-
     const [musicState, setMusicState] = useState(null);
 
     // ==================================
@@ -42,36 +41,21 @@ export function MusicDiceProvider({ children }) {
         connectSocket(token);
 
         const onConnect = () => {
-            console.log(
-                "🎲 Music Dice Connected:",
-                socket.id
-            );
-
+            console.log("🎲 Music Dice Connected:", socket.id);
             setConnected(true);
         };
 
         const onDisconnect = (reason) => {
-            console.log(
-                "Music Dice Disconnected:",
-                reason
-            );
-
+            console.log("Music Dice Disconnected:", reason);
             setConnected(false);
         };
 
         const onConnectError = (error) => {
-            console.error(
-                "Music Dice Connection Error:",
-                error.message
-            );
-
+            console.error("Music Dice Connection Error:", error.message);
             setConnected(false);
         };
 
-        // ==================================
         // ROOM STATE
-        // ==================================
-
         const onRoomState = (data) => {
             setRoom(data);
             setRoomError("");
@@ -86,10 +70,7 @@ export function MusicDiceProvider({ children }) {
             setRoomError(message);
         };
 
-        // ==================================
         // GAME RESULT
-        // ==================================
-
         const onGameResult = (data) => {
             setLastRoll({
                 ...data,
@@ -97,20 +78,18 @@ export function MusicDiceProvider({ children }) {
             });
         };
 
-        // ==================================
-        // EMOJI REACTIONS
-        // ==================================
-
+        // REACTIONS
         const onReaction = (data) => {
             if (!data?.reactionId || !data?.emoji) return;
 
             setReactions((previous) => {
-                const exists = previous.some(
-                    (item) =>
-                        item.reactionId === data.reactionId
-                );
-
-                if (exists) return previous;
+                if (
+                    previous.some(
+                        (item) => item.reactionId === data.reactionId
+                    )
+                ) {
+                    return previous;
+                }
 
                 return [...previous, data];
             });
@@ -119,26 +98,23 @@ export function MusicDiceProvider({ children }) {
         const onReactionExpired = (data) => {
             setReactions((previous) =>
                 previous.filter(
-                    (item) =>
-                        item.reactionId !== data?.reactionId
+                    (item) => item.reactionId !== data?.reactionId
                 )
             );
         };
 
-        // ==================================
-        // CHAT MESSAGES
-        // ==================================
-
+        // CHAT
         const onChat = (data) => {
             if (!data?.messageId || !data?.message) return;
 
             setMessages((previous) => {
-                const exists = previous.some(
-                    (item) =>
-                        item.messageId === data.messageId
-                );
-
-                if (exists) return previous;
+                if (
+                    previous.some(
+                        (item) => item.messageId === data.messageId
+                    )
+                ) {
+                    return previous;
+                }
 
                 return [...previous, data];
             });
@@ -147,16 +123,12 @@ export function MusicDiceProvider({ children }) {
         const onChatExpired = (data) => {
             setMessages((previous) =>
                 previous.filter(
-                    (item) =>
-                        item.messageId !== data?.messageId
+                    (item) => item.messageId !== data?.messageId
                 )
             );
         };
 
-        // ==================================
         // MUSIC STATE
-        // ==================================
-
         const onMusicState = (data) => {
             setMusicState(data);
 
@@ -170,10 +142,7 @@ export function MusicDiceProvider({ children }) {
             });
         };
 
-        // ==================================
         // REGISTER EVENTS
-        // ==================================
-
         socket.on("connect", onConnect);
         socket.on("disconnect", onDisconnect);
         socket.on("connect_error", onConnectError);
@@ -184,16 +153,10 @@ export function MusicDiceProvider({ children }) {
         socket.on("game:result", onGameResult);
 
         socket.on("room:reaction", onReaction);
-        socket.on(
-            "room:reaction-expired",
-            onReactionExpired
-        );
+        socket.on("room:reaction-expired", onReactionExpired);
 
         socket.on("room:chat", onChat);
-        socket.on(
-            "room:chat-expired",
-            onChatExpired
-        );
+        socket.on("room:chat-expired", onChatExpired);
 
         socket.on("music:state", onMusicState);
 
@@ -201,10 +164,7 @@ export function MusicDiceProvider({ children }) {
             setConnected(true);
         }
 
-        // ==================================
         // CLEANUP
-        // ==================================
-
         return () => {
             socket.off("connect", onConnect);
             socket.off("disconnect", onDisconnect);
@@ -216,16 +176,10 @@ export function MusicDiceProvider({ children }) {
             socket.off("game:result", onGameResult);
 
             socket.off("room:reaction", onReaction);
-            socket.off(
-                "room:reaction-expired",
-                onReactionExpired
-            );
+            socket.off("room:reaction-expired", onReactionExpired);
 
             socket.off("room:chat", onChat);
-            socket.off(
-                "room:chat-expired",
-                onChatExpired
-            );
+            socket.off("room:chat-expired", onChatExpired);
 
             socket.off("music:state", onMusicState);
         };
@@ -239,9 +193,7 @@ export function MusicDiceProvider({ children }) {
         (eventName, data) => {
             return new Promise((resolve) => {
                 if (!socket.connected) {
-                    setRoomError(
-                        "Server not connected. Please wait."
-                    );
+                    setRoomError("Server not connected. Please wait.");
 
                     resolve({
                         success: false,
@@ -254,8 +206,7 @@ export function MusicDiceProvider({ children }) {
                 const callback = (response) => {
                     if (!response?.success) {
                         setRoomError(
-                            response?.message ||
-                            "Something went wrong"
+                            response?.message || "Something went wrong"
                         );
                     } else {
                         setRoomError("");
@@ -267,11 +218,7 @@ export function MusicDiceProvider({ children }) {
                 if (data === undefined) {
                     socket.emit(eventName, callback);
                 } else {
-                    socket.emit(
-                        eventName,
-                        data,
-                        callback
-                    );
+                    socket.emit(eventName, data, callback);
                 }
             });
         },
@@ -285,9 +232,7 @@ export function MusicDiceProvider({ children }) {
     const createRoom = useCallback(async () => {
         setRoomError("");
 
-        const response = await emitWithAck(
-            "room:create"
-        );
+        const response = await emitWithAck("room:create");
 
         if (response?.success) {
             setRoom(response.room);
@@ -308,21 +253,16 @@ export function MusicDiceProvider({ children }) {
         async (roomId) => {
             setRoomError("");
 
-            const response = await emitWithAck(
-                "room:join",
-                {
-                    roomId: String(roomId || "")
-                        .trim()
-                        .toUpperCase(),
-                }
-            );
+            const response = await emitWithAck("room:join", {
+                roomId: String(roomId || "").trim().toUpperCase(),
+            });
 
             if (response?.success) {
                 setRoom(response.room);
                 setLastRoll(null);
                 setReactions([]);
                 setMessages([]);
-                setMusicState(null);
+                setMusicState(response.room?.music || null);
             }
 
             return response;
@@ -335,9 +275,7 @@ export function MusicDiceProvider({ children }) {
     // ==================================
 
     const leaveRoom = useCallback(async () => {
-        const response = await emitWithAck(
-            "room:leave"
-        );
+        const response = await emitWithAck("room:leave");
 
         if (response?.success) {
             setRoom(null);
@@ -351,7 +289,7 @@ export function MusicDiceProvider({ children }) {
     }, [emitWithAck]);
 
     // ==================================
-    // START GAME
+    // START / RESTART GAME
     // ==================================
 
     const startGame = useCallback(async () => {
@@ -368,7 +306,7 @@ export function MusicDiceProvider({ children }) {
 
         return response;
     }, [emitWithAck]);
-    
+
     // ==================================
     // ROLL DICE
     // ==================================
@@ -380,7 +318,7 @@ export function MusicDiceProvider({ children }) {
     }, [emitWithAck]);
 
     // ==================================
-    // SEND EMOJI
+    // SEND REACTION
     // ==================================
 
     const sendReaction = useCallback(
@@ -392,9 +330,7 @@ export function MusicDiceProvider({ children }) {
 
             if (!room) return false;
 
-            socket.emit("room:reaction", {
-                emoji,
-            });
+            socket.emit("room:reaction", { emoji });
 
             return true;
         },
@@ -402,7 +338,7 @@ export function MusicDiceProvider({ children }) {
     );
 
     // ==================================
-    // SEND CHAT MESSAGE
+    // SEND CHAT
     // ==================================
 
     const sendMessage = useCallback(
@@ -414,9 +350,7 @@ export function MusicDiceProvider({ children }) {
 
             if (!room) return false;
 
-            const cleanMessage = String(
-                message || ""
-            ).trim();
+            const cleanMessage = String(message || "").trim();
 
             if (!cleanMessage) return false;
 
@@ -424,7 +358,6 @@ export function MusicDiceProvider({ children }) {
                 setRoomError(
                     "Message cannot exceed 200 characters"
                 );
-
                 return false;
             }
 
@@ -443,9 +376,24 @@ export function MusicDiceProvider({ children }) {
 
     const controlMusic = useCallback(
         (data) => {
-            if (!socket.connected || !room) return;
+            if (!socket.connected) {
+                setRoomError("Server not connected");
+                return false;
+            }
 
-            socket.emit("music:control", data);
+            if (!room) {
+                setRoomError("Join a room first");
+                return false;
+            }
+
+            if (!data?.action) return false;
+
+            socket.emit("music:control", {
+                ...data,
+                sentAt: Date.now(),
+            });
+
+            return true;
         },
         [room]
     );

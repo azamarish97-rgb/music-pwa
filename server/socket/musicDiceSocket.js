@@ -7,9 +7,6 @@ const REACTION_DURATION = 3000;
 
 const rooms = new Map();
 
-// Positive: 70% chance
-// Negative: 30% chance
-
 const POSITIVE_DICE_VALUES = [1, 2, 3, 4, 5, 6];
 const NEGATIVE_DICE_VALUES = [-1, -2, -3];
 
@@ -71,7 +68,7 @@ function publicRoom(room) {
             username: player.username,
             profilePicture: player.profilePicture,
             score: player.score,
-            isHost: player.userId === room.hostId,
+            isHost: String(player.userId) === String(room.hostId),
         })),
 
         music: room.music,
@@ -95,22 +92,9 @@ function emitRoom(io, room) {
 
 function findPlayer(room, userId) {
     return room.players.find(
-        (player) => player.userId === userId
+        (player) =>
+            String(player.userId) === String(userId)
     );
-}
-
-// ==================================
-// FIND PLAYER ROOM
-// ==================================
-
-function getPlayerRoom(userId) {
-    for (const room of rooms.values()) {
-        if (findPlayer(room, userId)) {
-            return room;
-        }
-    }
-
-    return null;
 }
 
 // ==================================
@@ -124,27 +108,22 @@ function transferHost(room) {
 }
 
 // ==================================
-// REMOVE PLAYER
+// REMOVE PLAYER BY ID
 // ==================================
 
-function removePlayer(io, socket, room) {
+function removePlayerById(io, room, userId) {
     if (!room) return;
-
-    const userId = socket.user.userId;
 
     const player = findPlayer(room, userId);
 
-    if (!player || player.socketId !== socket.id) {
-        return;
-    }
+    if (!player) return;
 
     room.players = room.players.filter(
-        (item) => item.userId !== userId
+        (item) =>
+            String(item.userId) !== String(userId)
     );
 
-    socket.leave(room.roomId);
-
-    if (room.hostId === userId) {
+    if (String(room.hostId) === String(userId)) {
         transferHost(room);
     }
 
@@ -157,12 +136,69 @@ function removePlayer(io, socket, room) {
         room.currentTurn = 0;
     }
 
-    if (room.gameStarted && !room.winner) {
-        room.currentTurn =
-            room.currentTurn % room.players.length;
+    emitRoom(io, room);
+}
+
+// ==================================
+// FIND PLAYER ROOM + CLEAN STALE SOCKET
+// ==================================
+
+function getPlayerRoom(userId, io) {
+    for (const room of rooms.values()) {
+        const player = findPlayer(room, userId);
+
+        if (!player) continue;
+
+        // Check whether player's socket still exists.
+        const socketExists = io.sockets.sockets.has(
+            player.socketId
+        );
+
+        // Old disconnected socket found.
+        if (!socketExists) {
+            console.log(
+                "Cleaning stale Music Dice player:",
+                player.username
+            );
+
+            removePlayerById(
+                io,
+                room,
+                userId
+            );
+
+            continue;
+        }
+
+        return room;
     }
 
-    emitRoom(io, room);
+    return null;
+}
+
+// ==================================
+// REMOVE PLAYER
+// ==================================
+
+function removePlayer(io, socket, room) {
+    if (!room) return;
+
+    const userId = socket.user.userId;
+
+    const player = findPlayer(room, userId);
+
+    // Protect newer connection.
+    if (!player || player.socketId !== socket.id) {
+        return;
+    }
+
+    socket.leave(room.roomId);
+
+    removePlayerById(
+        io,
+        room,
+        userId
+    );
 }
 
 // ==================================
@@ -201,7 +237,8 @@ function setupMusicDiceSocket(io) {
                 if (typeof callback !== "function") return;
 
                 const existingRoom = getPlayerRoom(
-                    socket.user.userId
+                    socket.user.userId,
+                    io
                 );
 
                 if (existingRoom) {
@@ -287,7 +324,8 @@ function setupMusicDiceSocket(io) {
                 }
 
                 const existingRoom = getPlayerRoom(
-                    socket.user.userId
+                    socket.user.userId,
+                    io
                 );
 
                 if (
@@ -373,13 +411,26 @@ function setupMusicDiceSocket(io) {
         socket.on("room:leave", (callback) => {
 
             const room = getPlayerRoom(
-                socket.user.userId
+                socket.user.userId,
+                io
             );
 
             if (!room) {
                 return callback?.({
                     success: false,
                     message: "You are not in a room",
+                });
+            }
+
+            const player = findPlayer(
+                room,
+                socket.user.userId
+            );
+
+            if (player?.socketId !== socket.id) {
+                return callback?.({
+                    success: false,
+                    message: "Room connection changed. Please reconnect.",
                 });
             }
 
@@ -391,17 +442,14 @@ function setupMusicDiceSocket(io) {
         });
 
         // ==================================
-        // START GAME
-        // ==================================
-
-
-        // ==================================
         // START / RESTART GAME
         // ==================================
 
         socket.on("game:start", (callback) => {
+
             const room = getPlayerRoom(
-                socket.user.userId
+                socket.user.userId,
+                io
             );
 
             if (!room) {
@@ -418,7 +466,6 @@ function setupMusicDiceSocket(io) {
                 });
             }
 
-            // Initial game requires 2 players.
             if (room.players.length < 2) {
                 return callback?.({
                     success: false,
@@ -426,7 +473,6 @@ function setupMusicDiceSocket(io) {
                 });
             }
 
-            // Don't restart an already running game.
             if (room.gameStarted && !room.winner) {
                 return callback?.({
                     success: false,
@@ -434,17 +480,14 @@ function setupMusicDiceSocket(io) {
                 });
             }
 
-            // Reset scores for everyone.
             room.players.forEach((player) => {
                 player.score = 0;
             });
 
-            // Reset game state.
             room.gameStarted = true;
             room.currentTurn = 0;
             room.winner = null;
 
-            // Update every player.
             emitRoom(io, room);
 
             callback?.({
@@ -461,7 +504,8 @@ function setupMusicDiceSocket(io) {
         socket.on("game:roll", (callback) => {
 
             const room = getPlayerRoom(
-                socket.user.userId
+                socket.user.userId,
+                io
             );
 
             if (!room || !room.gameStarted) {
@@ -483,7 +527,8 @@ function setupMusicDiceSocket(io) {
 
             if (
                 !currentPlayer ||
-                currentPlayer.userId !== socket.user.userId
+                String(currentPlayer.userId) !==
+                String(socket.user.userId)
             ) {
                 return callback?.({
                     success: false,
@@ -506,11 +551,9 @@ function setupMusicDiceSocket(io) {
             };
 
             if (currentPlayer.score >= WINNING_SCORE) {
-
                 room.winner = currentPlayer.userId;
 
             } else {
-
                 room.currentTurn =
                     (room.currentTurn + 1) %
                     room.players.length;
@@ -537,7 +580,8 @@ function setupMusicDiceSocket(io) {
         socket.on("music:control", (data) => {
 
             const room = getPlayerRoom(
-                socket.user.userId
+                socket.user.userId,
+                io
             );
 
             if (!room) return;
@@ -599,7 +643,8 @@ function setupMusicDiceSocket(io) {
         socket.on("room:reaction", (data) => {
 
             const room = getPlayerRoom(
-                socket.user.userId
+                socket.user.userId,
+                io
             );
 
             if (!room) return;
@@ -617,14 +662,10 @@ function setupMusicDiceSocket(io) {
 
             const reactionData = {
                 reactionId,
-
                 userId: socket.user.userId,
-
                 username: socket.user.username,
-
                 profilePicture:
                     socket.user.profilePicture,
-
                 emoji,
             };
 
@@ -642,13 +683,14 @@ function setupMusicDiceSocket(io) {
         });
 
         // ==================================
-        // CHAT - AUTO DELETE AFTER 1 MINUTE
+        // CHAT
         // ==================================
 
         socket.on("room:chat", (data) => {
 
             const room = getPlayerRoom(
-                socket.user.userId
+                socket.user.userId,
+                io
             );
 
             if (!room) return;
@@ -666,23 +708,17 @@ function setupMusicDiceSocket(io) {
 
             const chatData = {
                 messageId,
-
                 userId: socket.user.userId,
-
                 username: socket.user.username,
-
                 message,
-
                 createdAt: Date.now(),
             };
 
-            // Send to everyone in the room
             io.to(room.roomId).emit(
                 "room:chat",
                 chatData
             );
 
-            // Remove from everyone's screen after 60 seconds
             setTimeout(() => {
                 io.to(room.roomId).emit(
                     "room:chat-expired",
@@ -703,7 +739,8 @@ function setupMusicDiceSocket(io) {
             );
 
             const room = getPlayerRoom(
-                socket.user.userId
+                socket.user.userId,
+                io
             );
 
             if (!room) return;
@@ -713,7 +750,6 @@ function setupMusicDiceSocket(io) {
                 socket.user.userId
             );
 
-            // Protect newer connection
             if (player?.socketId !== socket.id) {
                 return;
             }

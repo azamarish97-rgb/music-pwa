@@ -11,7 +11,6 @@ const MAX_PLAYERS = 5;
 
 function MusicDiceParty() {
     const { user } = useAuth();
-
     const {
         connected,
         room,
@@ -20,7 +19,7 @@ function MusicDiceParty() {
         reactions,
         messages,
         musicState,
-        sendMusicControl,
+        controlMusic: sendMusicControl,
         createRoom,
         joinRoom,
         leaveRoom,
@@ -561,55 +560,11 @@ function MusicDiceParty() {
         <div className="flex flex-col overflow-hidden rounded-3xl border border-purple-400/20 bg-[#130d22] shadow-2xl shadow-purple-950/30">
 
             {/* HEADER */}
-            <div className="relative overflow-hidden border-b border-white/10 bg-gradient-to-r from-purple-600/20 via-pink-500/10 to-transparent p-4 sm:p-5">
+           
 
-                <div className="absolute -right-8 -top-12 h-32 w-32 rounded-full bg-purple-500/20 blur-3xl" />
+               
 
-                <div className="relative flex items-center justify-between">
-
-                    <div className="flex items-center gap-3">
-
-                        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-purple-500 to-pink-500 text-xl shadow-lg shadow-purple-500/20">
-                            💬
-                        </div>
-
-                        <div>
-                            <h3 className="font-black text-white sm:text-lg">
-                                Party Chat
-                            </h3>
-
-                            <p className="mt-0.5 text-[10px] text-purple-300">
-                                Chat • Laugh • Enjoy together
-                            </p>
-                        </div>
-
-                    </div>
-
-                    <div className="flex items-center gap-2 rounded-full border border-green-400/20 bg-green-400/10 px-3 py-1.5">
-
-                        <span className="h-2 w-2 animate-pulse rounded-full bg-green-400" />
-
-                        <span className="text-[10px] font-bold text-green-300">
-                            LIVE
-                        </span>
-
-                    </div>
-
-                </div>
-
-                <div className="relative mt-3 flex items-center justify-between text-[10px] text-gray-400">
-
-                    <span>
-                        {messages.length} active messages
-                    </span>
-
-                    <span className="flex items-center gap-1 text-purple-300">
-                        ⏳ Auto-delete in 1 min
-                    </span>
-
-                </div>
-
-            </div>
+        
 
             {/* MESSAGE LIST */}
             <div
@@ -679,30 +634,9 @@ function MusicDiceParty() {
 
             </div>
 
-            {/* EMOJIS */}
-            <div className="border-t border-white/5 px-3 pb-2 pt-3">
+           
 
-                <p className="mb-2 text-[9px] font-bold uppercase tracking-widest text-gray-500">
-                    Send a reaction
-                </p>
-
-                <div className="flex items-center justify-between gap-1">
-
-                    {EMOJIS.map((emoji) => (
-                        <button
-                            key={emoji}
-                            type="button"
-                            onClick={() => sendReaction(emoji)}
-                            disabled={!connected}
-                            className="flex h-9 min-w-0 flex-1 items-center justify-center rounded-xl border border-white/5 bg-white/5 text-lg transition duration-200 hover:-translate-y-1 hover:border-purple-400/30 hover:bg-purple-500/20 active:scale-90 disabled:opacity-30 sm:h-10 sm:text-xl"
-                        >
-                            {emoji}
-                        </button>
-                    ))}
-
-                </div>
-
-            </div>
+                
 
             {/* INPUT */}
             <form
@@ -719,6 +653,25 @@ function MusicDiceParty() {
                     placeholder="Type something fun..."
                     className="min-w-0 flex-1 rounded-2xl border border-white/10 bg-[#211830] px-4 py-3 text-base text-white outline-none transition placeholder:text-gray-500 focus:border-purple-400/60 focus:ring-2 focus:ring-purple-500/10"
                 />
+
+
+                <button
+                    onClick={handleRoll}
+                    disabled={!isMyTurn || !connected}
+                    className="
+        shrink-0 whitespace-nowrap
+        rounded-xl
+        bg-gradient-to-r from-yellow-400 to-orange-500
+        px-3 py-2
+        text-xs font-black text-black
+        shadow-md
+        transition active:scale-95
+        disabled:opacity-30
+        sm:px-4 sm:py-2.5 sm:text-sm
+    "
+                >
+                    🎲 ROLL
+                </button>
 
                 <button
                     type="submit"
