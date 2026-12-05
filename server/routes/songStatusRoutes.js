@@ -69,7 +69,10 @@ cloudinary.config({
 
 const validateNote = (note) => {
     if (note === undefined || note === null) {
-        return { valid: true, note: "" };
+        return {
+            valid: true,
+            note: "",
+        };
     }
 
     if (typeof note !== "string") {
@@ -266,7 +269,10 @@ const trimAudio = async (buffer) => {
     );
 
     try {
-        await fs.promises.writeFile(inputPath, buffer);
+        await fs.promises.writeFile(
+            inputPath,
+            buffer
+        );
 
         await execFileAsync(
             ffmpegPath,
@@ -359,7 +365,9 @@ const cleanExpiredStatuses = async () => {
         });
 
         for (const status of expiredStatuses) {
-            await deleteCloudinaryAudio(status.publicId);
+            await deleteCloudinaryAudio(
+                status.publicId
+            );
 
             await SongStatus.deleteOne({
                 _id: status._id,
@@ -397,6 +405,10 @@ router.get("/", async (req, res) => {
                 $gt: new Date(),
             },
         })
+            .populate(
+                "likes",
+                "username profilePicture"
+            )
             .sort({ createdAt: -1 })
             .lean();
 
@@ -428,6 +440,10 @@ router.get(
                     $gt: new Date(),
                 },
             })
+                .populate(
+                    "likes",
+                    "username profilePicture"
+                )
                 .sort({ createdAt: -1 })
                 .lean();
 
@@ -467,7 +483,6 @@ router.post(
                 moodEmoji,
             } = req.body;
 
-            // Validate song ID
             if (
                 !songId ||
                 !mongoose.Types.ObjectId.isValid(songId)
@@ -478,7 +493,9 @@ router.post(
             }
 
             // Validate note
-            const noteResult = validateNote(req.body.note);
+            const noteResult = validateNote(
+                req.body.note
+            );
 
             if (!noteResult.valid) {
                 return res.status(400).json({
@@ -565,7 +582,10 @@ router.post(
             );
 
             if (latestCount >= MAX_STATUSES) {
-                await deleteCloudinaryAudio(uploadedPublicId);
+                await deleteCloudinaryAudio(
+                    uploadedPublicId
+                );
+
                 uploadedPublicId = null;
 
                 return res.status(400).json({
@@ -606,6 +626,8 @@ router.post(
                     50
                 ),
 
+                likes: [],
+
                 expiresAt,
             });
 
@@ -628,7 +650,9 @@ router.post(
             });
         } catch (error) {
             if (uploadedPublicId) {
-                await deleteCloudinaryAudio(uploadedPublicId);
+                await deleteCloudinaryAudio(
+                    uploadedPublicId
+                );
             }
 
             console.error(
@@ -640,6 +664,94 @@ router.post(
                 message:
                     error.message ||
                     "Song status upload failed",
+            });
+        }
+    }
+);
+
+// ===============================
+// LIKE / UNLIKE STATUS
+// ===============================
+
+router.post(
+    "/:id/like",
+    protect,
+    async (req, res) => {
+        try {
+            if (
+                !mongoose.Types.ObjectId.isValid(
+                    req.params.id
+                )
+            ) {
+                return res.status(400).json({
+                    message: "Invalid status ID",
+                });
+            }
+
+            const status = await SongStatus.findOne({
+                _id: req.params.id,
+                expiresAt: {
+                    $gt: new Date(),
+                },
+            });
+
+            if (!status) {
+                return res.status(404).json({
+                    message: "Status not found or expired",
+                });
+            }
+
+            const userId = req.user.userId.toString();
+
+            const alreadyLiked = status.likes.some(
+                (id) => id.toString() === userId
+            );
+
+            if (alreadyLiked) {
+                await SongStatus.updateOne(
+                    {
+                        _id: status._id,
+                    },
+                    {
+                        $pull: {
+                            likes: req.user.userId,
+                        },
+                    }
+                );
+            } else {
+                await SongStatus.updateOne(
+                    {
+                        _id: status._id,
+                    },
+                    {
+                        $addToSet: {
+                            likes: req.user.userId,
+                        },
+                    }
+                );
+            }
+
+            const updatedStatus = await SongStatus.findById(
+                status._id
+            ).populate(
+                "likes",
+                "username profilePicture"
+            );
+
+            res.json({
+                success: true,
+                liked: !alreadyLiked,
+                likes: updatedStatus.likes,
+                totalLikes: updatedStatus.likes.length,
+            });
+        } catch (error) {
+            console.error(
+                "Status like error:",
+                error
+            );
+
+            res.status(500).json({
+                message: "Unable to update status like",
             });
         }
     }

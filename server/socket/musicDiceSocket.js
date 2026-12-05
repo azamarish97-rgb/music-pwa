@@ -1,5 +1,5 @@
 
-const MAX_PLAYERS = 5;
+const MAX_PLAYERS = 10;
 const WINNING_SCORE = 100;
 
 const CHAT_DURATION = 60 * 1000;

@@ -1,4 +1,7 @@
 
+
+
+
 const mongoose = require("mongoose");
 
 const songStatusSchema = new mongoose.Schema(
@@ -26,14 +29,12 @@ const songStatusSchema = new mongoose.Schema(
             maxlength: 300,
         },
 
-        // Selected mood
         mood: {
             type: String,
             default: "",
             trim: true,
         },
 
-        // Selected mood emoji
         moodEmoji: {
             type: String,
             default: "",
@@ -55,6 +56,14 @@ const songStatusSchema = new mongoose.Schema(
             default: 0,
         },
 
+        // Users who liked this status
+        likes: [
+            {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: "User",
+            },
+        ],
+
         expiresAt: {
             type: Date,
             required: true,
@@ -65,7 +74,6 @@ const songStatusSchema = new mongoose.Schema(
     }
 );
 
-// Automatically delete expired statuses
 songStatusSchema.index(
     { expiresAt: 1 },
     { expireAfterSeconds: 0 }

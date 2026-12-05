@@ -1453,7 +1453,7 @@ function MusicDiceParty() {
                         </div>
 
                         {/* MOBILE CHAT */}
-                        <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-purple-400/30 bg-[#10091d]/95 p-2 shadow-[0_-10px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl lg:hidden">
+                        <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-purple-400/30 bg-[#10091d]/95 p-2 pb-16 shadow-[0_-10px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl lg:hidden">
 
                             <div className="mx-auto max-w-3xl">
                                 {renderChat(true)}
