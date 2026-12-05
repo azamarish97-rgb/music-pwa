@@ -1,11 +1,15 @@
+
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
+const http = require("http");
+const { Server } = require("socket.io");
+
 require("dotenv").config();
 
-// ===============================
-// ROUTES
-// ===============================
+// ==================================
+// EXISTING ROUTES
+// ==================================
 
 const authRoutes = require("./routes/authRoutes");
 const songRoutes = require("./routes/songRoutes");
@@ -17,72 +21,49 @@ const queueRoutes = require("./routes/queueRoutes");
 const suggestionRoutes = require("./routes/suggestionRoutes");
 const videoPosterRoutes = require("./routes/videoPosterRoutes");
 const recentlyPlayedRoutes = require("./routes/recentlyPlayedRoutes");
-
-// SONG STATUS
 const songStatusRoutes = require("./routes/songStatusRoutes");
-
-// ===============================
-// ERROR MIDDLEWARE
-// ===============================
 
 const {
     notFound,
     errorHandler,
 } = require("./middleware/errorMiddleware");
 
-// ===============================
-// APP
-// ===============================
+// ==================================
+// MUSIC DICE SOCKET
+// ==================================
+
+const setupMusicDiceSocket =
+    require("./socket/musicDiceSocket");
+
+// ==================================
+// EXPRESS APP
+// ==================================
 
 const app = express();
 
-// ===============================
-// BASIC MIDDLEWARE
-// ===============================
-
 app.use(cors());
-
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-app.use(
-    express.urlencoded({
-        extended: true,
-    })
-);
-
-// ===============================
-// API ROUTES
-// ===============================
+// ==================================
+// EXISTING API ROUTES
+// ==================================
 
 app.use("/api/auth", authRoutes);
-
 app.use("/api/songs", songRoutes);
-
 app.use("/api/admin", adminRoutes);
-
 app.use("/api/user", userRoutes);
-
 app.use("/api/home", homeRoutes);
-
 app.use("/api/playlists", playlistRoutes);
-
 app.use("/api/queue", queueRoutes);
-
 app.use("/api/suggestions", suggestionRoutes);
-
 app.use("/api/recently-played", recentlyPlayedRoutes);
-
 app.use("/api/video-posters", videoPosterRoutes);
-
-// ===============================
-// SONG STATUS ROUTES
-// ===============================
-
 app.use("/api/song-status", songStatusRoutes);
 
-// ===============================
-// ROOT ROUTE
-// ===============================
+// ==================================
+// ROOT
+// ==================================
 
 app.get("/", (req, res) => {
     res.json({
@@ -90,41 +71,55 @@ app.get("/", (req, res) => {
     });
 });
 
-// ===============================
+// ==================================
 // HEALTH CHECK
-// ===============================
+// ==================================
 
 app.get("/api/health", (req, res) => {
     res.json({
         status: "OK",
         server: "Music PWA API",
-
-        cloudinary:
-            process.env.CLOUDINARY_CLOUD_NAME
-                ? "Configured"
-                : "Not configured",
+        cloudinary: process.env.CLOUDINARY_CLOUD_NAME
+            ? "Configured"
+            : "Not configured",
+        socketIO: "Enabled",
     });
 });
 
-// ===============================
+// ==================================
 // ERROR HANDLING
-// ===============================
+// ==================================
 
 app.use(notFound);
 app.use(errorHandler);
 
-// ===============================
-// PORT
-// ===============================
+// ==================================
+// HTTP SERVER
+// ==================================
+
+const server = http.createServer(app);
+
+// ==================================
+// SOCKET.IO SERVER
+// ==================================
+
+const io = new Server(server, {
+    cors: {
+        origin: "*",
+        methods: ["GET", "POST"],
+    },
+});
+
+// Initialize Music Dice Party
+setupMusicDiceSocket(io);
+
+// ==================================
+// DATABASE + START SERVER
+// ==================================
 
 const PORT = process.env.PORT || 5000;
 
-// ===============================
-// MONGODB + SERVER
-// ===============================
-
-mongoose
-    .connect(process.env.MONGO_URI)
+mongoose.connect(process.env.MONGO_URI)
     .then(() => {
         console.log("MongoDB Connected ✅");
 
@@ -135,13 +130,20 @@ mongoose
                 : "NOT CONFIGURED ❌"
         );
 
-        app.listen(PORT, "0.0.0.0", () => {
+        server.listen(PORT, "0.0.0.0", () => {
             console.log(
-                `Server running on port ${PORT}`
+                `Server running on port ${PORT} 🚀`
+            );
+
+            console.log(
+                "Socket.IO Music Dice Party ready 🎲"
             );
         });
     })
     .catch((error) => {
-        console.error("MongoDB connection failed ❌");
+        console.error(
+            "MongoDB connection failed ❌"
+        );
+
         console.error(error.message);
     });
