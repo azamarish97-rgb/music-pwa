@@ -1,20 +1,31 @@
 
+
 const MAX_PLAYERS = 5;
-const WINNING_SCORE = 20;
+const WINNING_SCORE = 25;
 
 const rooms = new Map();
 
-const DICE_VALUES = [1, 2, 3, -1, -2, -3];
+// Positive: 70% chance
+// Negative: 30% chance
+const POSITIVE_DICE_VALUES = [1, 2, 3, 4, 5, 6];
+const NEGATIVE_DICE_VALUES = [-1, -2, -3];
+
+function rollDiceValue() {
+    const isPositive = Math.random() < 0.7;
+
+    const values = isPositive
+        ? POSITIVE_DICE_VALUES
+        : NEGATIVE_DICE_VALUES;
+
+    return values[Math.floor(Math.random() * values.length)];
+}
 
 function generateRoomId() {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-
     let id = "";
 
     for (let i = 0; i < 6; i++) {
-        id += chars[
-            Math.floor(Math.random() * chars.length)
-        ];
+        id += chars[Math.floor(Math.random() * chars.length)];
     }
 
     return id;
@@ -41,10 +52,7 @@ function publicRoom(room) {
 }
 
 function emitRoom(io, room) {
-    io.to(room.roomId).emit(
-        "room:state",
-        publicRoom(room)
-    );
+    io.to(room.roomId).emit("room:state", publicRoom(room));
 }
 
 function findPlayer(room, userId) {
@@ -54,10 +62,7 @@ function findPlayer(room, userId) {
 }
 
 function transferHost(room) {
-    if (room.players.length === 0) {
-        return;
-    }
-
+    if (room.players.length === 0) return;
     room.hostId = room.players[0].userId;
 }
 
@@ -65,12 +70,9 @@ function removePlayer(io, socket, room) {
     if (!room) return;
 
     const userId = socket.user.userId;
-
     const player = findPlayer(room, userId);
 
-    if (!player || player.socketId !== socket.id) {
-        return;
-    }
+    if (!player || player.socketId !== socket.id) return;
 
     room.players = room.players.filter(
         (item) => item.userId !== userId
@@ -87,10 +89,7 @@ function removePlayer(io, socket, room) {
         return;
     }
 
-    // Adjust turn if a player leaves.
-    if (
-        room.currentTurn >= room.players.length
-    ) {
+    if (room.currentTurn >= room.players.length) {
         room.currentTurn = 0;
     }
 
@@ -99,38 +98,27 @@ function removePlayer(io, socket, room) {
 
 function getPlayerRoom(userId) {
     for (const room of rooms.values()) {
-        if (findPlayer(room, userId)) {
-            return room;
-        }
+        if (findPlayer(room, userId)) return room;
     }
 
     return null;
 }
 
 function setupMusicDiceSocket(io) {
-
     io.use((socket, next) => {
         const socketAuth = require("./socketAuth");
         socketAuth(socket, next);
     });
 
     io.on("connection", (socket) => {
+        console.log("Music Dice connected:", socket.user.username);
 
-        console.log(
-            "Music Dice connected:",
-            socket.user.username
-        );
-
-        // ==================================
         // CREATE ROOM
-        // ==================================
-
         socket.on("room:create", (callback) => {
             try {
                 if (typeof callback !== "function") return;
 
-                const existingRoom =
-                    getPlayerRoom(socket.user.userId);
+                const existingRoom = getPlayerRoom(socket.user.userId);
 
                 if (existingRoom) {
                     return callback({
@@ -164,7 +152,6 @@ function setupMusicDiceSocket(io) {
                 };
 
                 rooms.set(roomId, room);
-
                 socket.join(roomId);
 
                 callback({
@@ -173,30 +160,24 @@ function setupMusicDiceSocket(io) {
                 });
 
                 emitRoom(io, room);
-
             } catch (error) {
                 console.error("Create room error:", error);
 
-                if (typeof callback === "function") {
-                    callback({
-                        success: false,
-                        message: "Unable to create room",
-                    });
-                }
+                callback?.({
+                    success: false,
+                    message: "Unable to create room",
+                });
             }
         });
 
-        // ==================================
         // JOIN ROOM
-        // ==================================
-
         socket.on("room:join", (data, callback) => {
             try {
                 if (typeof callback !== "function") return;
 
-                const roomId = String(
-                    data?.roomId || ""
-                ).trim().toUpperCase();
+                const roomId = String(data?.roomId || "")
+                    .trim()
+                    .toUpperCase();
 
                 const room = rooms.get(roomId);
 
@@ -207,23 +188,16 @@ function setupMusicDiceSocket(io) {
                     });
                 }
 
-                const existingRoom =
-                    getPlayerRoom(socket.user.userId);
+                const existingRoom = getPlayerRoom(socket.user.userId);
 
-                if (
-                    existingRoom &&
-                    existingRoom.roomId !== roomId
-                ) {
+                if (existingRoom && existingRoom.roomId !== roomId) {
                     return callback({
                         success: false,
                         message: "Leave your current room first",
                     });
                 }
 
-                let player = findPlayer(
-                    room,
-                    socket.user.userId
-                );
+                let player = findPlayer(room, socket.user.userId);
 
                 // Reconnection / same user opening another tab.
                 if (player) {
@@ -263,61 +237,39 @@ function setupMusicDiceSocket(io) {
 
                 emitRoom(io, room);
 
-                // Send current music to the newly joined player.
+                // Send current music to newly joined player.
                 if (room.music) {
-                    socket.emit(
-                        "music:state",
-                        room.music
-                    );
+                    socket.emit("music:state", room.music);
                 }
-
             } catch (error) {
                 console.error("Join room error:", error);
 
-                if (typeof callback === "function") {
-                    callback({
-                        success: false,
-                        message: "Unable to join room",
-                    });
-                }
+                callback?.({
+                    success: false,
+                    message: "Unable to join room",
+                });
             }
         });
 
-        // ==================================
         // LEAVE ROOM
-        // ==================================
-
         socket.on("room:leave", (callback) => {
-            const room = getPlayerRoom(
-                socket.user.userId
-            );
+            const room = getPlayerRoom(socket.user.userId);
 
             if (!room) {
-                if (typeof callback === "function") {
-                    callback({
-                        success: false,
-                        message: "You are not in a room",
-                    });
-                }
-
+                callback?.({
+                    success: false,
+                    message: "You are not in a room",
+                });
                 return;
             }
 
             removePlayer(io, socket, room);
-
-            if (typeof callback === "function") {
-                callback({ success: true });
-            }
+            callback?.({ success: true });
         });
 
-        // ==================================
         // START GAME
-        // ==================================
-
         socket.on("game:start", (callback) => {
-            const room = getPlayerRoom(
-                socket.user.userId
-            );
+            const room = getPlayerRoom(socket.user.userId);
 
             if (!room) {
                 return callback?.({
@@ -363,14 +315,9 @@ function setupMusicDiceSocket(io) {
             });
         });
 
-        // ==================================
         // ROLL DICE
-        // ==================================
-
         socket.on("game:roll", (callback) => {
-            const room = getPlayerRoom(
-                socket.user.userId
-            );
+            const room = getPlayerRoom(socket.user.userId);
 
             if (!room || !room.gameStarted) {
                 return callback?.({
@@ -386,8 +333,7 @@ function setupMusicDiceSocket(io) {
                 });
             }
 
-            const currentPlayer =
-                room.players[room.currentTurn];
+            const currentPlayer = room.players[room.currentTurn];
 
             if (
                 !currentPlayer ||
@@ -399,12 +345,8 @@ function setupMusicDiceSocket(io) {
                 });
             }
 
-            const value =
-                DICE_VALUES[
-                Math.floor(
-                    Math.random() * DICE_VALUES.length
-                )
-                ];
+            // 70% positive and 30% negative.
+            const value = rollDiceValue();
 
             currentPlayer.score = Math.max(
                 0,
@@ -422,15 +364,10 @@ function setupMusicDiceSocket(io) {
                 room.winner = currentPlayer.userId;
             } else {
                 room.currentTurn =
-                    (room.currentTurn + 1) %
-                    room.players.length;
+                    (room.currentTurn + 1) % room.players.length;
             }
 
-            io.to(room.roomId).emit(
-                "game:result",
-                result
-            );
-
+            io.to(room.roomId).emit("game:result", result);
             emitRoom(io, room);
 
             callback?.({
@@ -440,14 +377,9 @@ function setupMusicDiceSocket(io) {
             });
         });
 
-        // ==================================
         // HOST MUSIC SYNC
-        // ==================================
-
         socket.on("music:control", (data) => {
-            const room = getPlayerRoom(
-                socket.user.userId
-            );
+            const room = getPlayerRoom(socket.user.userId);
 
             if (!room) return;
 
@@ -482,20 +414,12 @@ function setupMusicDiceSocket(io) {
                 sentAt: Date.now(),
             };
 
-            socket.to(room.roomId).emit(
-                "music:state",
-                room.music
-            );
+            socket.to(room.roomId).emit("music:state", room.music);
         });
 
-        // ==================================
         // EMOJI REACTION
-        // ==================================
-
         socket.on("room:reaction", (data) => {
-            const room = getPlayerRoom(
-                socket.user.userId
-            );
+            const room = getPlayerRoom(socket.user.userId);
 
             if (!room) return;
 
@@ -505,23 +429,17 @@ function setupMusicDiceSocket(io) {
                 "😭", "💯",
             ];
 
-            if (!allowedEmojis.includes(data?.emoji)) {
-                return;
-            }
+            if (!allowedEmojis.includes(data?.emoji)) return;
 
-            const reactionId =
-                `${socket.id}-${Date.now()}`;
+            const reactionId = `${socket.id}-${Date.now()}`;
 
-            io.to(room.roomId).emit(
-                "room:reaction",
-                {
-                    reactionId,
-                    userId: socket.user.userId,
-                    username: socket.user.username,
-                    profilePicture: socket.user.profilePicture,
-                    emoji: data.emoji,
-                }
-            );
+            io.to(room.roomId).emit("room:reaction", {
+                reactionId,
+                userId: socket.user.userId,
+                username: socket.user.username,
+                profilePicture: socket.user.profilePicture,
+                emoji: data.emoji,
+            });
 
             setTimeout(() => {
                 io.to(room.roomId).emit(
@@ -531,37 +449,24 @@ function setupMusicDiceSocket(io) {
             }, 3000);
         });
 
-        // ==================================
         // TEMPORARY ROOM CHAT
-        // ==================================
-
         socket.on("room:chat", (data) => {
-            const room = getPlayerRoom(
-                socket.user.userId
-            );
+            const room = getPlayerRoom(socket.user.userId);
 
             if (!room) return;
 
-            const message = String(
-                data?.message || ""
-            ).trim();
+            const message = String(data?.message || "").trim();
 
-            if (!message || message.length > 200) {
-                return;
-            }
+            if (!message || message.length > 200) return;
 
-            const messageId =
-                `${socket.id}-${Date.now()}`;
+            const messageId = `${socket.id}-${Date.now()}`;
 
-            io.to(room.roomId).emit(
-                "room:chat",
-                {
-                    messageId,
-                    userId: socket.user.userId,
-                    username: socket.user.username,
-                    message,
-                }
-            );
+            io.to(room.roomId).emit("room:chat", {
+                messageId,
+                userId: socket.user.userId,
+                username: socket.user.username,
+                message,
+            });
 
             setTimeout(() => {
                 io.to(room.roomId).emit(
@@ -571,31 +476,21 @@ function setupMusicDiceSocket(io) {
             }, 3000);
         });
 
-        // ==================================
         // DISCONNECT
-        // ==================================
-
         socket.on("disconnect", () => {
             console.log(
                 "Music Dice disconnected:",
                 socket.user.username
             );
 
-            const room = getPlayerRoom(
-                socket.user.userId
-            );
+            const room = getPlayerRoom(socket.user.userId);
 
             if (!room) return;
 
-            const player = findPlayer(
-                room,
-                socket.user.userId
-            );
+            const player = findPlayer(room, socket.user.userId);
 
             // Don't remove a newer connection if an old tab disconnects.
-            if (player?.socketId !== socket.id) {
-                return;
-            }
+            if (player?.socketId !== socket.id) return;
 
             removePlayer(io, socket, room);
         });

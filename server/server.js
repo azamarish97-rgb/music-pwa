@@ -23,17 +23,20 @@ const videoPosterRoutes = require("./routes/videoPosterRoutes");
 const recentlyPlayedRoutes = require("./routes/recentlyPlayedRoutes");
 const songStatusRoutes = require("./routes/songStatusRoutes");
 
-const {
-    notFound,
-    errorHandler,
-} = require("./middleware/errorMiddleware");
-
 // ==================================
 // MUSIC DICE SOCKET
 // ==================================
 
-const setupMusicDiceSocket =
-    require("./socket/musicDiceSocket");
+const setupMusicDiceSocket = require("./socket/musicDiceSocket");
+
+// ==================================
+// ERROR MIDDLEWARE
+// ==================================
+
+const {
+    notFound,
+    errorHandler,
+} = require("./middleware/errorMiddleware");
 
 // ==================================
 // EXPRESS APP
@@ -46,7 +49,28 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // ==================================
-// EXISTING API ROUTES
+// HTTP SERVER
+// ==================================
+
+const server = http.createServer(app);
+
+// ==================================
+// SOCKET.IO SERVER
+// ==================================
+
+const io = new Server(server, {
+    cors: {
+        origin: "*",
+        methods: ["GET", "POST"],
+    },
+    transports: ["websocket", "polling"],
+});
+
+// Initialize Music Dice Party
+setupMusicDiceSocket(io);
+
+// ==================================
+// API ROUTES
 // ==================================
 
 app.use("/api/auth", authRoutes);
@@ -62,7 +86,7 @@ app.use("/api/video-posters", videoPosterRoutes);
 app.use("/api/song-status", songStatusRoutes);
 
 // ==================================
-// ROOT
+// ROOT ROUTE
 // ==================================
 
 app.get("/", (req, res) => {
@@ -94,32 +118,13 @@ app.use(notFound);
 app.use(errorHandler);
 
 // ==================================
-// HTTP SERVER
-// ==================================
-
-const server = http.createServer(app);
-
-// ==================================
-// SOCKET.IO SERVER
-// ==================================
-
-const io = new Server(server, {
-    cors: {
-        origin: "*",
-        methods: ["GET", "POST"],
-    },
-});
-
-// Initialize Music Dice Party
-setupMusicDiceSocket(io);
-
-// ==================================
 // DATABASE + START SERVER
 // ==================================
 
 const PORT = process.env.PORT || 5000;
 
-mongoose.connect(process.env.MONGO_URI)
+mongoose
+    .connect(process.env.MONGO_URI)
     .then(() => {
         console.log("MongoDB Connected ✅");
 
@@ -131,19 +136,11 @@ mongoose.connect(process.env.MONGO_URI)
         );
 
         server.listen(PORT, "0.0.0.0", () => {
-            console.log(
-                `Server running on port ${PORT} 🚀`
-            );
-
-            console.log(
-                "Socket.IO Music Dice Party ready 🎲"
-            );
+            console.log(`Server running on port ${PORT} 🚀`);
+            console.log("Socket.IO Music Dice Party ready 🎲");
         });
     })
     .catch((error) => {
-        console.error(
-            "MongoDB connection failed ❌"
-        );
-
+        console.error("MongoDB connection failed ❌");
         console.error(error.message);
     });
