@@ -35,6 +35,7 @@ export function MusicDiceProvider({ children }) {
     useEffect(() => {
         if (!isLoggedIn || !token) {
             setConnected(false);
+            setRoom(null);
             return;
         }
 
@@ -76,6 +77,19 @@ export function MusicDiceProvider({ children }) {
                 ...data,
                 value: data.diceValue,
             });
+        };
+
+        // PLAYER KICKED
+        const onPlayerKicked = (data) => {
+            setRoom(null);
+            setLastRoll(null);
+            setReactions([]);
+            setMessages([]);
+            setMusicState(null);
+
+            setRoomError(
+                data?.message || "You have been removed from the room"
+            );
         };
 
         // REACTIONS
@@ -151,6 +165,7 @@ export function MusicDiceProvider({ children }) {
         socket.on("room:error", onRoomError);
 
         socket.on("game:result", onGameResult);
+        socket.on("room:kicked", onPlayerKicked);
 
         socket.on("room:reaction", onReaction);
         socket.on("room:reaction-expired", onReactionExpired);
@@ -174,6 +189,7 @@ export function MusicDiceProvider({ children }) {
             socket.off("room:error", onRoomError);
 
             socket.off("game:result", onGameResult);
+            socket.off("room:kicked", onPlayerKicked);
 
             socket.off("room:reaction", onReaction);
             socket.off("room:reaction-expired", onReactionExpired);
@@ -287,6 +303,63 @@ export function MusicDiceProvider({ children }) {
 
         return response;
     }, [emitWithAck]);
+
+    // ==================================
+    // KICK PLAYER (HOST ONLY)
+    // ==================================
+
+    const kickPlayer = useCallback(
+        async (userId) => {
+            if (!userId) {
+                return {
+                    success: false,
+                    message: "Player ID is required",
+                };
+            }
+
+            return await emitWithAck("room:kick", {
+                userId,
+            });
+        },
+        [emitWithAck]
+    );
+
+    // ==================================
+    // SET TURN DURATION (HOST ONLY)
+    // ==================================
+
+    const setTurnDuration = useCallback(
+        async (seconds) => {
+            const duration = Number(seconds);
+
+            if (
+                !Number.isInteger(duration) ||
+                duration < 1 ||
+                duration > 3600
+            ) {
+                setRoomError("Timer must be between 1 and 3600 seconds");
+
+                return {
+                    success: false,
+                    message: "Invalid timer duration",
+                };
+            }
+
+            const response = await emitWithAck(
+                "game:set-turn-duration",
+                {
+                    seconds: duration,
+                }
+            );
+
+            if (response?.success && response.room) {
+                setRoom(response.room);
+            }
+
+            return response;
+        },
+        [emitWithAck]
+    );
 
     // ==================================
     // START / RESTART GAME
@@ -411,6 +484,9 @@ export function MusicDiceProvider({ children }) {
         placements: room?.placements || [],
         gameFinished: Boolean(room?.gameFinished),
 
+        turnEndsAt: room?.turnEndsAt || null,
+        turnDurationSeconds: room?.turnDurationSeconds || 10,
+
         lastRoll,
         reactions,
         messages,
@@ -419,6 +495,9 @@ export function MusicDiceProvider({ children }) {
         createRoom,
         joinRoom,
         leaveRoom,
+
+        kickPlayer,
+        setTurnDuration,
 
         startGame,
         rollDice,
