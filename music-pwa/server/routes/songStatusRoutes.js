@@ -1,4 +1,4 @@
-
+﻿
 const express = require("express");
 const mongoose = require("mongoose");
 const cloudinary = require("cloudinary").v2;
@@ -33,26 +33,26 @@ const MAX_START_TIME = 24 * 60 * 60;
 // ===============================
 
 const ALLOWED_MOODS = {
-    "Love": "😍",
-    "Romantic": "❤️",
-    "Cute": "🥰",
-    "Happy": "😊",
-    "Party": "🥳",
-    "Energetic": "🔥",
-    "Cool": "😎",
-    "Motivated": "💪",
-    "Sad": "😢",
-    "Heartbroken": "💔",
-    "Emotional": "🥺",
-    "Lonely": "😔",
-    "Angry": "😡",
-    "Crazy": "🤯",
-    "Sleepy": "😴",
-    "Peaceful": "🧘",
-    "Rainy": "🌧️",
-    "Night Vibes": "🌙",
-    "Dreamy": "✨",
-    "Grateful": "🙏",
+    "Love": "ðŸ˜",
+    "Romantic": "â¤ï¸",
+    "Cute": "ðŸ¥°",
+    "Happy": "ðŸ˜Š",
+    "Party": "ðŸ¥³",
+    "Energetic": "ðŸ”¥",
+    "Cool": "ðŸ˜Ž",
+    "Motivated": "ðŸ’ª",
+    "Sad": "ðŸ˜¢",
+    "Heartbroken": "ðŸ’”",
+    "Emotional": "ðŸ¥º",
+    "Lonely": "ðŸ˜”",
+    "Angry": "ðŸ˜¡",
+    "Crazy": "ðŸ¤¯",
+    "Sleepy": "ðŸ˜´",
+    "Peaceful": "ðŸ§˜",
+    "Rainy": "ðŸŒ§ï¸",
+    "Night Vibes": "ðŸŒ™",
+    "Dreamy": "âœ¨",
+    "Grateful": "ðŸ™",
 };
 
 // ===============================
@@ -671,7 +671,7 @@ router.post(
             let expectedDuration;
 
             // Short songs: upload complete original audio
-            if (originalDuration < CLIP_LENGTH) {
+            if (originalDuration <= CLIP_LENGTH) {
                 finalAudio = originalAudio;
                 expectedDuration = originalDuration;
 
@@ -1009,3 +1009,4 @@ router.use((error, req, res, next) => {
 });
 
 module.exports = router;
+
