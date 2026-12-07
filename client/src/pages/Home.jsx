@@ -44,6 +44,7 @@ function LazySongCard({
     const cardRef = useRef(null);
 
     const [shouldRender, setShouldRender] = useState(false);
+  
 
     useEffect(() => {
         const element = cardRef.current;
@@ -129,6 +130,10 @@ function Home() {
     // ==================================================
     const [songStatuses, setSongStatuses] = useState([]);
     const [playingStatusId, setPlayingStatusId] = useState(null);
+    const [likingStatusId, setLikingStatusId] = useState(null);
+    const [showLikers, setShowLikers] = useState(null);
+
+   
     const [statusLoading, setStatusLoading] = useState(true);
     const statusAudioRefs = useRef({});
 
@@ -213,6 +218,52 @@ function Home() {
             setPlayingStatusId(status._id);
         } catch (error) {
             console.error("Status play error:", error);
+        }
+    };
+
+
+
+    const handleStatusLike = async (statusId) => {
+        if (!isLoggedIn) {
+            navigate("/login");
+            return;
+        }
+
+        if (likingStatusId) return;
+
+        try {
+            setLikingStatusId(statusId);
+
+            const response = await fetch(
+                `${API_URL}/api/song-status/${statusId}/like`,
+                {
+                    method: "POST",
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || "Like failed");
+            }
+
+            setSongStatuses((previous) =>
+                previous.map((status) =>
+                    status._id === statusId
+                        ? {
+                            ...status,
+                            likes: data.likes || [],
+                        }
+                        : status
+                )
+            );
+        } catch (error) {
+            console.error("Status like error:", error);
+        } finally {
+            setLikingStatusId(null);
         }
     };
 
@@ -2811,6 +2862,157 @@ function Home() {
                                                 />
                                             )}
                                         </button>
+
+                                        {/* STATUS LIKES */}
+
+                                        <div className="relative z-20 mt-3 flex w-full items-center justify-center gap-2">
+
+                                            {/* LIKE BUTTON */}
+
+                                            <button
+                                                type="button"
+                                                disabled={likingStatusId === status._id}
+                                                onClick={() => handleStatusLike(status._id)}
+                                                className="
+            flex items-center gap-1
+            rounded-full border border-white/10
+            bg-white/5 px-2.5 py-1
+            text-[10px] font-bold
+            transition hover:bg-pink-500/10
+            disabled:opacity-50
+        "
+                                            >
+                                                <Heart
+                                                    size={13}
+                                                    fill={
+                                                        (status.likes || []).some(
+                                                            (like) =>
+                                                                like._id === user?._id ||
+                                                                like._id === user?.id
+                                                        )
+                                                            ? "#ec4899"
+                                                            : "none"
+                                                    }
+                                                    className={
+                                                        (status.likes || []).some(
+                                                            (like) =>
+                                                                like._id === user?._id ||
+                                                                like._id === user?.id
+                                                        )
+                                                            ? "text-pink-500"
+                                                            : "text-zinc-400"
+                                                    }
+                                                />
+
+                                                <span className="text-white">
+                                                    {(status.likes || []).length}
+                                                </span>
+                                            </button>
+
+                                            {/* LIKERS PREVIEW */}
+
+                                            {(status.likes || []).length > 0 && (
+                                                <div className="flex min-w-0 items-center">
+
+                                                    {(status.likes || [])
+                                                        .slice(0, 2)
+                                                        .map((like, index) => (
+                                                            <div
+                                                                key={like._id}
+                                                                title={like.username}
+                                                                className="
+                            -ml-1.5 h-6 w-6
+                            overflow-hidden rounded-full
+                            border-2 border-zinc-900
+                            bg-zinc-700 first:ml-0
+                        "
+                                                            >
+                                                                {like.profilePicture ? (
+                                                                    <img
+                                                                        src={getImageUrl(like.profilePicture)}
+                                                                        alt={like.username}
+                                                                        className="h-full w-full object-cover"
+                                                                    />
+                                                                ) : (
+                                                                    <div className="flex h-full w-full items-center justify-center text-[9px] text-white">
+                                                                        {like.username?.[0]?.toUpperCase() || "U"}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        ))}
+
+                                                    {(status.likes || []).length > 2 && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                setShowLikers(status._id)
+                                                            }
+                                                            className="
+                        ml-1 whitespace-nowrap
+                        text-[9px] font-bold
+                        text-pink-400 hover:text-pink-300
+                    "
+                                                        >
+                                                            +more
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            )}
+
+                                        </div>
+
+                                        {/* LIKERS LIST */}
+
+                                        {showLikers === status._id && (
+                                            <div className="
+        relative z-30 mt-2 w-full
+        rounded-xl border border-white/10
+        bg-zinc-950 p-2 text-left
+        shadow-xl
+    ">
+                                                <div className="mb-2 flex items-center justify-between">
+                                                    <span className="text-[10px] font-bold text-white">
+                                                        Liked by
+                                                    </span>
+
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setShowLikers(null)}
+                                                        className="text-xs text-zinc-400 hover:text-white"
+                                                    >
+                                                        ✕
+                                                    </button>
+                                                </div>
+
+                                                <div className="max-h-32 space-y-2 overflow-y-auto">
+                                                    {(status.likes || []).map((like) => (
+                                                        <div
+                                                            key={like._id}
+                                                            className="flex items-center gap-2"
+                                                        >
+                                                            <div className="h-6 w-6 shrink-0 overflow-hidden rounded-full bg-zinc-800">
+                                                                {like.profilePicture ? (
+                                                                    <img
+                                                                        src={getImageUrl(like.profilePicture)}
+                                                                        alt={like.username}
+                                                                        className="h-full w-full object-cover"
+                                                                    />
+                                                                ) : (
+                                                                    <div className="flex h-full items-center justify-center text-[9px] text-white">
+                                                                        {like.username?.[0]?.toUpperCase() || "U"}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+
+                                                            <span className="truncate text-[10px] font-medium text-zinc-300">
+                                                                {like.username || "Music Lover"}
+                                                            </span>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+                                        
 
                                         {/* EXPIRY */}
 

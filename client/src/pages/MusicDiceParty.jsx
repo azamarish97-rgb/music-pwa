@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 
 import { useAuth } from "../context/AuthContext";
@@ -7,7 +6,7 @@ import API_URL from "../api/api";
 
 const EMOJIS = ["😂", "❤️", "🔥", "😍", "👏", "😎", "🎉", "😮"];
 const WINNING_SCORE = 100;
-const MAX_PLAYERS = 5;
+const MAX_PLAYERS = 10;
 
 function MusicDiceParty() {
     const { user } = useAuth();
@@ -43,6 +42,13 @@ function MusicDiceParty() {
     const [partyProgress, setPartyProgress] = useState(0);
     const [partyDuration, setPartyDuration] = useState(0);
     const [audioBlocked, setAudioBlocked] = useState(false);
+    const [rollNotification, setRollNotification] = useState(null);
+    const [turnSecondsLeft, setTurnSecondsLeft] = useState(10);
+
+    const [announcementQueue, setAnnouncementQueue] = useState([]);
+    const [currentAnnouncement, setCurrentAnnouncement] = useState(null);
+
+    const announcedPlacementsRef = useRef(new Set());
 
     const partyAudioRef = useRef(null);
     const appliedMusicRef = useRef(null);
@@ -59,12 +65,73 @@ function MusicDiceParty() {
     const isMyTurn =
         room?.gameStarted &&
         String(currentPlayer?.userId) === String(myId) &&
-        !room?.winner;
+        !room?.gameFinished &&
+        !currentPlayer?.placement;
 
-    const winner = room?.players?.find(
-        (player) =>
-            String(player.userId) === String(room?.winner)
-    );
+    const placements = room?.placements || [];
+
+    const winner =
+        placements.find((player) => player.placement === 1) ||
+        room?.players?.find(
+            (player) =>
+                String(player.userId) === String(room?.winner)
+        );
+
+    const gameFinished = Boolean(room?.gameFinished);
+
+
+
+
+    // Room change hone par announcement tracking reset
+    useEffect(() => {
+        announcedPlacementsRef.current = new Set();
+        setAnnouncementQueue([]);
+        setCurrentAnnouncement(null);
+    }, [room?.roomId]);
+
+    // Nayi placement detect karo
+    useEffect(() => {
+        if (!room?.placements?.length) return;
+
+        const newAnnouncements = room.placements
+            .filter((player) => {
+                const key = `${player.userId}-${player.placement}`;
+
+                if (
+                    player.placement > 3 ||
+                    announcedPlacementsRef.current.has(key)
+                ) {
+                    return false;
+                }
+
+                announcedPlacementsRef.current.add(key);
+                return true;
+            })
+            .sort((a, b) => a.placement - b.placement);
+
+        if (newAnnouncements.length > 0) {
+            setAnnouncementQueue((prev) => [
+                ...prev,
+                ...newAnnouncements,
+            ]);
+        }
+    }, [room?.placements]);
+
+    // Har winner announcement 5 seconds tak dikhao
+    useEffect(() => {
+        if (currentAnnouncement) {
+            const timer = setTimeout(() => {
+                setCurrentAnnouncement(null);
+            }, 5000);
+
+            return () => clearTimeout(timer);
+        }
+
+        if (announcementQueue.length > 0) {
+            setCurrentAnnouncement(announcementQueue[0]);
+            setAnnouncementQueue((prev) => prev.slice(1));
+        }
+    }, [currentAnnouncement, announcementQueue]);
 
     // LOAD SONGS
     useEffect(() => {
@@ -142,6 +209,55 @@ function MusicDiceParty() {
             appliedMusicRef.current = null;
         }
     }, [room]);
+
+    // SHOW THE LATEST DICE RESULT TO EVERYONE
+
+
+
+    // 10 SECOND TURN COUNTDOWN
+    useEffect(() => {
+        if (
+            !room?.gameStarted ||
+            room?.gameFinished ||
+            !room?.turnEndsAt
+        ) {
+            setTurnSecondsLeft(10);
+            return;
+        }
+
+        const updateTimer = () => {
+            const remaining = Math.max(
+                0,
+                Math.ceil((room.turnEndsAt - Date.now()) / 1000)
+            );
+
+            setTurnSecondsLeft(remaining);
+        };
+
+        updateTimer();
+
+        const interval = setInterval(updateTimer, 250);
+
+        return () => clearInterval(interval);
+    }, [
+        room?.turnEndsAt,
+        room?.currentTurn,
+        room?.gameStarted,
+        room?.gameFinished,
+    ]);
+
+
+    useEffect(() => {
+        if (!lastRoll) return;
+
+        setRollNotification(lastRoll);
+
+        const timeout = setTimeout(() => {
+            setRollNotification(null);
+        }, 2000);
+
+        return () => clearTimeout(timeout);
+    }, [lastRoll]);
 
     // AUTO SCROLL CHAT
     useEffect(() => {
@@ -560,11 +676,11 @@ function MusicDiceParty() {
         <div className="flex flex-col overflow-hidden rounded-3xl border border-purple-400/20 bg-[#130d22] shadow-2xl shadow-purple-950/30">
 
             {/* HEADER */}
-           
 
-               
 
-        
+
+
+
 
             {/* MESSAGE LIST */}
             <div
@@ -595,16 +711,20 @@ function MusicDiceParty() {
                         String(item.userId) === String(myId);
 
                     return (
+
+                        
                         <div
                             key={item.messageId}
                             className={`flex w-full ${mine ? "justify-end" : "justify-start"
                                 }`}
                         >
 
+                            
+
                             <div
                                 className={`max-w-[88%] rounded-2xl px-3 py-2.5 shadow-lg ${mine
-                                        ? "rounded-br-sm border border-purple-400/20 bg-gradient-to-br from-purple-600 to-purple-700"
-                                        : "rounded-bl-sm border border-white/10 bg-[#241b35]"
+                                    ? "rounded-br-sm border border-purple-400/20 bg-gradient-to-br from-purple-600 to-purple-700"
+                                    : "rounded-bl-sm border border-white/10 bg-[#241b35]"
                                     }`}
                             >
 
@@ -634,9 +754,9 @@ function MusicDiceParty() {
 
             </div>
 
-           
 
-                
+
+
 
             {/* INPUT */}
             <form
@@ -656,6 +776,7 @@ function MusicDiceParty() {
 
 
                 <button
+                    type="button"
                     onClick={handleRoll}
                     disabled={!isMyTurn || !connected}
                     className="
@@ -773,6 +894,80 @@ function MusicDiceParty() {
             className={`min-h-screen overflow-x-hidden bg-gradient-to-br from-[#10051f] via-[#160d2e] to-black px-3 py-5 pb-8 text-white sm:px-5 sm:py-8 ${room ? "pb-8" : ""
                 }`}
         >
+            {/* TOP DICE RESULT NOTIFICATION */}
+            {/* TOP DICE RESULT NOTIFICATION */}
+            {rollNotification && room?.gameStarted && (
+                <div className="pointer-events-none fixed top-2 left-1/2 -translate-x-1/2 z-[100] w-max max-w-[90%]">
+                    <div className={`animate-[fadeIn_0.2s_ease-out] flex items-center gap-2 rounded-lg border px-3 py-2 shadow-lg backdrop-blur-xl ${rollNotification.autoSkipped
+                            ? "border-red-400/40 bg-[#250b18]/95"
+                            : "border-yellow-300/40 bg-[#160d2e]/95"
+                        }`}>
+                        <span className="text-lg">
+                            {rollNotification.autoSkipped ? "⏰" : "🎲"}
+                        </span>
+
+                        <p className="max-w-[110px] truncate text-xs font-bold text-white">
+                            {rollNotification.username || "Player"}
+                        </p>
+
+                        <span className={`text-xs font-bold ${rollNotification.autoSkipped
+                                ? "text-red-300"
+                                : "text-yellow-200"
+                            }`}>
+                            {rollNotification.autoSkipped
+                                ? "TIME OUT -3 Points"
+                                : `${rollNotification.diceValue > 0
+                                    ? `+${rollNotification.diceValue}`
+                                    : rollNotification.diceValue} Points`}
+                        </span>
+                    </div>
+                </div>
+            )}
+
+
+            {/* FULL SCREEN WINNER ANNOUNCEMENT */}
+            {currentAnnouncement && (
+                <div className="fixed inset-0 z-[200] flex items-center justify-center bg-[#080414]/95 px-5 backdrop-blur-xl">
+
+                    <div className="w-full max-w-md animate-[fadeIn_0.3s_ease-out] text-center">
+
+                        <div className="mb-6 text-7xl">
+                            {currentAnnouncement.placement === 1
+                                ? "🏆"
+                                : currentAnnouncement.placement === 2
+                                    ? "🥈"
+                                    : "🥉"}
+                        </div>
+
+                        <p className="mb-3 text-sm font-bold uppercase tracking-[0.3em] text-purple-300">
+                            Music Dice Party
+                        </p>
+
+                        <h1 className="mb-4 text-4xl font-black text-white sm:text-6xl">
+                            {currentAnnouncement.placement === 1
+                                ? "1st Place!"
+                                : currentAnnouncement.placement === 2
+                                    ? "2nd Place!"
+                                    : "3rd Place!"}
+                        </h1>
+
+                        <div className="mx-auto mb-5 h-1 w-24 rounded-full bg-purple-500" />
+
+                        <h2 className="break-words text-2xl font-bold text-yellow-300 sm:text-3xl">
+                            {currentAnnouncement.username}
+                        </h2>
+
+                        <p className="mt-4 text-lg text-white/70">
+                            {currentAnnouncement.score} Points
+                        </p>
+
+                        <p className="mt-8 text-sm text-white/40">
+                            Congratulations! 🎉
+                        </p>
+
+                    </div>
+                </div>
+            )}
 
             <audio
                 ref={partyAudioRef}
@@ -817,8 +1012,8 @@ function MusicDiceParty() {
 
                     <div
                         className={`rounded-full px-3 py-2 text-xs font-semibold sm:px-4 sm:text-sm ${connected
-                                ? "bg-green-500/15 text-green-400"
-                                : "bg-red-500/15 text-red-400"
+                            ? "bg-green-500/15 text-green-400"
+                            : "bg-red-500/15 text-red-400"
                             }`}
                     >
                         {connected
@@ -961,14 +1156,14 @@ function MusicDiceParty() {
                                     <div className="absolute -right-20 -top-20 h-56 w-56 rounded-full bg-purple-600/20 blur-3xl" />
 
                                     <p className="relative text-xs font-semibold tracking-widest text-purple-300 sm:text-sm">
-                                        {room.winner
-                                            ? "GAME FINISHED"
+                                        {gameFinished
+                                            ? "TOP 4 DECIDED"
                                             : room.gameStarted
-                                                ? "YOUR DESTINY AWAITS"
+                                                ? "TOP 4 CHALLENGE"
                                                 : "WAITING FOR PLAYERS"}
                                     </p>
 
-                                    {room.winner ? (
+                                    {gameFinished ? (
                                         <div className="relative py-8 sm:py-10">
 
                                             <div className="mb-5 animate-bounce text-7xl">
@@ -976,19 +1171,19 @@ function MusicDiceParty() {
                                             </div>
 
                                             <p className="mb-2 text-xs font-bold uppercase tracking-[0.3em] text-yellow-300">
-                                                Game Champion
+                                                Final Results
                                             </p>
 
                                             <h2 className="text-3xl font-black text-yellow-300 sm:text-5xl">
-                                                {winner?.username || "Winner"} Wins!
+                                                {winner?.username || "Champion"} Takes 1st Place!
                                             </h2>
 
                                             <p className="mt-3 text-sm text-gray-300">
-                                                Congratulations, champion! 🎉
+                                                Top {placements.length} positions are decided. Congratulations! 🎉
                                             </p>
 
                                             <p className="mt-2 text-xs text-gray-500">
-                                                Final score: {winner?.score ?? WINNING_SCORE} points
+                                                1st place score: {winner?.score ?? WINNING_SCORE} points
                                             </p>
 
                                             {isHost ? (
@@ -1028,16 +1223,23 @@ function MusicDiceParty() {
                                                             : `${currentPlayer?.username || "Player"}'s Turn`}
                                                     </h2>
 
+                                                        <div className={`relative mx-auto mt-3 w-fit rounded-xl border px-4 py-2 ${turnSecondsLeft <= 3
+                                                                ? "border-red-400/40 bg-red-500/10 text-red-300"
+                                                                : "border-yellow-400/30 bg-yellow-400/10 text-yellow-200"
+                                                            }`}>
+                                                            <p className="text-xs font-bold">
+                                                                ⏳ {turnSecondsLeft}s Remaining
+                                                            </p>
+                                                        </div>
+
+
                                                     <p className="relative mt-2 text-xs text-gray-400 sm:text-sm">
-                                                        First player to reach {WINNING_SCORE} points wins.
+                                                        Reach {WINNING_SCORE} points to lock your place. First 4 players are ranked!
                                                     </p>
 
-                                                    {lastRoll && (
-                                                        <div className="relative mt-4 text-sm font-bold text-yellow-300 sm:text-lg">
-                                                            {lastRoll.username} rolled{" "}
-                                                            {lastRoll.diceValue > 0
-                                                                ? `+${lastRoll.diceValue}`
-                                                                : lastRoll.diceValue}
+                                                    {room.winner && !gameFinished && (
+                                                        <div className="relative mx-auto mt-4 max-w-md rounded-xl border border-yellow-400/20 bg-yellow-400/10 px-4 py-3 text-xs text-yellow-100">
+                                                            🥇 {winner?.username || "A player"} has secured 1st place! The game continues for 2nd, 3rd and 4th.
                                                         </div>
                                                     )}
 
@@ -1088,6 +1290,71 @@ function MusicDiceParty() {
 
                                 </div>
 
+                                {/* TOP 4 LEADERBOARD */}
+                                {placements.length > 0 && (
+                                    <div className="rounded-2xl border border-yellow-400/20 bg-gradient-to-br from-yellow-500/10 to-purple-500/10 p-4 sm:p-5">
+                                        <div className="mb-4 flex items-center justify-between">
+                                            <h3 className="text-lg font-black text-yellow-200 sm:text-xl">
+                                                🏆 Top 4 Leaderboard
+                                            </h3>
+                                            <span className="text-xs text-gray-400">
+                                                {placements.length}/4 secured
+                                            </span>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                            {placements.map((player) => (
+                                                <div
+                                                    key={String(player.userId)}
+                                                    className="flex items-center gap-3 rounded-xl border border-yellow-300/15 bg-black/25 p-3"
+                                                >
+                                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-yellow-400/15 text-lg font-black text-yellow-200">
+                                                        {player.placement === 1
+                                                            ? "🥇"
+                                                            : player.placement === 2
+                                                                ? "🥈"
+                                                                : player.placement === 3
+                                                                    ? "🥉"
+                                                                    : "🏅"}
+                                                    </span>
+                                                    <div className="min-w-0 flex-1">
+                                                        <p className="truncate text-sm font-bold">
+                                                            {player.username}
+                                                            {String(player.userId) === String(myId) && " (You)"}
+                                                        </p>
+                                                        <p className="text-[10px] text-gray-400">
+                                                            {player.score} points
+                                                        </p>
+                                                    </div>
+                                                    <span className="text-xs font-black text-yellow-200">
+                                                        {player.placement === 1
+                                                            ? "1st"
+                                                            : player.placement === 2
+                                                                ? "2nd"
+                                                                : player.placement === 3
+                                                                    ? "3rd"
+                                                                    : "4th"}
+                                                    </span>
+                                                </div>
+                                            ))}
+                                            {Array.from({ length: Math.max(0, 4 - placements.length) }).map((_, index) => {
+                                                const place = placements.length + index + 1;
+                                                return (
+                                                    <div key={`pending-place-${index}`} className="flex items-center gap-3 rounded-xl border border-dashed border-white/10 bg-black/10 p-3">
+                                                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/5 text-lg">❔</span>
+                                                        <div>
+                                                            <p className="text-sm font-bold text-gray-400">
+                                                                {place}{place === 2 ? "nd" : place === 3 ? "rd" : "th"} Place
+                                                            </p>
+                                                            <p className="text-[10px] text-gray-500">Still playing</p>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                )}
+
                                 {/* SCOREBOARD */}
                                 <div className="rounded-2xl border border-white/10 bg-white/5 p-4 sm:p-5">
 
@@ -1101,14 +1368,15 @@ function MusicDiceParty() {
                                             const isCurrent =
                                                 room.gameStarted &&
                                                 index === room.currentTurn &&
-                                                !room.winner;
+                                                !gameFinished &&
+                                                !player.placement;
 
                                             return (
                                                 <div
                                                     key={player.userId}
                                                     className={`rounded-2xl border p-3 sm:p-4 ${isCurrent
-                                                            ? "border-yellow-400/60 bg-yellow-400/10"
-                                                            : "border-white/10 bg-black/20"
+                                                        ? "border-yellow-400/60 bg-yellow-400/10"
+                                                        : "border-white/10 bg-black/20"
                                                         }`}
                                                 >
 
@@ -1137,9 +1405,11 @@ function MusicDiceParty() {
                                                             </p>
 
                                                             <p className="text-[10px] text-gray-400 sm:text-xs">
-                                                                {player.isHost
-                                                                    ? "👑 Host"
-                                                                    : "Player"}
+                                                                {player.placement
+                                                                    ? `🏅 ${player.placement}${player.placement === 1 ? "st" : player.placement === 2 ? "nd" : player.placement === 3 ? "rd" : "th"} Place`
+                                                                    : player.isHost
+                                                                        ? "👑 Host"
+                                                                        : "Player"}
                                                                 {isCurrent && " • Playing"}
                                                             </p>
 
@@ -1326,8 +1596,8 @@ function MusicDiceParty() {
                                                                     setActionMessage("");
                                                                 }}
                                                                 className={`flex w-full items-center gap-3 rounded-xl border p-2 text-left transition ${isSelected
-                                                                        ? "border-purple-400/60 bg-purple-500/20"
-                                                                        : "border-white/5 bg-black/20 hover:bg-white/5"
+                                                                    ? "border-purple-400/60 bg-purple-500/20"
+                                                                    : "border-white/5 bg-black/20 hover:bg-white/5"
                                                                     }`}
                                                             >
 

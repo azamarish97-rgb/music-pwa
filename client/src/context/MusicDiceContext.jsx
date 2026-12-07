@@ -302,6 +302,7 @@ export function MusicDiceProvider({ children }) {
             setLastRoll(null);
             setReactions([]);
             setMessages([]);
+            setMusicState(response.room?.music || null);
         }
 
         return response;
@@ -406,6 +407,9 @@ export function MusicDiceProvider({ children }) {
         connected,
         room,
         roomError,
+
+        placements: room?.placements || [],
+        gameFinished: Boolean(room?.gameFinished),
 
         lastRoll,
         reactions,
