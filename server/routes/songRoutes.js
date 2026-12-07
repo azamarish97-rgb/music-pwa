@@ -635,6 +635,57 @@ router.get("/:id/like-status", protect, async (req, res) => {
     }
 });
 
+
+
+// ======================================================
+// GET USERS WHO LIKED A SONG / REEL
+// PUBLIC ROUTE - LOGIN NOT REQUIRED
+// ======================================================
+
+router.get("/:id/likes", async (req, res) => {
+    try {
+        const songId = req.params.id;
+
+        const song = await Song.findById(songId);
+
+        if (!song) {
+            return res.status(404).json({
+                success: false,
+                message: "Song not found",
+            });
+        }
+
+        const likes = await Like.find({
+            song: songId,
+        })
+            .populate("user", "username profilePicture")
+            .sort({ createdAt: -1 });
+
+        const likedUsers = likes
+            .filter((like) => like.user)
+            .map((like) => ({
+                _id: like.user._id,
+                username: like.user.username,
+                profilePicture: like.user.profilePicture || "",
+            }));
+
+        return res.json({
+            success: true,
+            likes: likedUsers.length,
+            likedUsers,
+        });
+
+    } catch (error) {
+        console.error("Get liked users error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch liked users",
+        });
+    }
+});
+
+
 // ======================================================
 // RECENTLY PLAYED - ADD
 // ======================================================
