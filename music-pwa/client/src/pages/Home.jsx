@@ -5,6 +5,7 @@ import {
 } from "react";
 
 console.log("🔥 NEW HOME.JSX LOADED");
+console.log("🔥 HOME COMPONENT FILE EXECUTED");
 
 import API_URL from "../api/api";
 
@@ -19,15 +20,24 @@ import {
     Volume2,
     VolumeX,
     Maximize,
+    CirclePlus,
+    Trash2,
+    Clock3,
+    Heart,
 } from "lucide-react";
 
 import SongCard from "../components/SongCard";
+import { useAuth } from "../context/AuthContext";
+import { useNavigate } from "react-router-dom";
+
+
 
 // ======================================================
 // LAZY SONG CARD
 // ======================================================
 
 function LazySongCard({
+
     song,
     playlist,
     className = "",
@@ -35,6 +45,7 @@ function LazySongCard({
     const cardRef = useRef(null);
 
     const [shouldRender, setShouldRender] = useState(false);
+  
 
     useEffect(() => {
         const element = cardRef.current;
@@ -108,6 +119,241 @@ function LazySongCard({
 }
 
 function Home() {
+
+
+
+
+    const navigate = useNavigate();
+    const { token, isLoggedIn, user } = useAuth();
+
+    // ==================================================
+    // PUBLIC SONG STATUSES
+    // ==================================================
+    const [songStatuses, setSongStatuses] = useState([]);
+    const [playingStatusId, setPlayingStatusId] = useState(null);
+    const [likingStatusId, setLikingStatusId] = useState(null);
+    const [showLikers, setShowLikers] = useState(null);
+
+   
+    const [statusLoading, setStatusLoading] = useState(true);
+    const statusAudioRefs = useRef({});
+
+
+    const loadSongStatuses = async () => {
+        try {
+            console.log("🚀 STATUS API CALL STARTED");
+
+            const response = await fetch(
+                `${API_URL}/api/song-status`
+            );
+
+            console.log("📡 STATUS RESPONSE:", response.status);
+
+            const data = await response.json();
+
+            console.log("🎵 STATUS DATA:", data);
+
+            if (!response.ok) {
+                throw new Error(
+                    data.message || "Failed to load song statuses"
+                );
+            }
+
+            const list = Array.isArray(data)
+                ? data
+                : Array.isArray(data.statuses)
+                    ? data.statuses
+                    : [];
+
+            const activeStatuses = list.filter((item) => {
+                return (
+                    !item.expiresAt ||
+                    new Date(item.expiresAt).getTime() > Date.now()
+                );
+            });
+
+            console.log("✅ STATUS COUNT:", activeStatuses.length);
+            console.log("✅ ACTIVE STATUSES:", activeStatuses);
+
+            setSongStatuses(activeStatuses);
+
+        } catch (error) {
+            console.error("❌ SONG STATUS ERROR:", error);
+        } finally {
+            setStatusLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        console.log("🔥 STATUS USEEFFECT RUNNING");
+
+        loadSongStatuses();
+
+        const refresh = setInterval(() => {
+            loadSongStatuses();
+        }, 60000);
+
+        return () => {
+            clearInterval(refresh);
+
+            Object.values(statusAudioRefs.current).forEach(
+                (audio) => audio?.pause()
+            );
+        };
+    }, []);
+
+
+    const toggleStatusPlayback = async (status) => {
+        const audio = statusAudioRefs.current[status._id];
+        if (!audio) return;
+        if (playingStatusId === status._id && !audio.paused) {
+            audio.pause();
+            setPlayingStatusId(null);
+            return;
+        }
+        Object.entries(statusAudioRefs.current).forEach(([id, element]) => {
+            if (id !== status._id) element?.pause();
+        });
+        try {
+            await audio.play();
+            setPlayingStatusId(status._id);
+        } catch (error) {
+            console.error("Status play error:", error);
+        }
+    };
+
+
+
+    const handleStatusLike = async (statusId) => {
+        if (!isLoggedIn) {
+            navigate("/login");
+            return;
+        }
+
+        if (likingStatusId) return;
+
+        try {
+            setLikingStatusId(statusId);
+
+            const response = await fetch(
+                `${API_URL}/api/song-status/${statusId}/like`,
+                {
+                    method: "POST",
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || "Like failed");
+            }
+
+            setSongStatuses((previous) =>
+                previous.map((status) =>
+                    status._id === statusId
+                        ? {
+                            ...status,
+                            likes: data.likes || [],
+                        }
+                        : status
+                )
+            );
+        } catch (error) {
+            console.error("Status like error:", error);
+        } finally {
+            setLikingStatusId(null);
+        }
+    };
+
+    const deleteSongStatus = async (statusId) => {
+        if (!token) return;
+
+        if (!window.confirm("Delete your song status?")) return;
+
+        try {
+            const response = await fetch(
+                `${API_URL}/api/song-status/${statusId}`,
+                {
+                    method: "DELETE",
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || "Could not delete status");
+            }
+
+            setSongStatuses((prev) =>
+                prev.filter((item) => item._id !== statusId)
+            );
+
+            if (playingStatusId === statusId) {
+                setPlayingStatusId(null);
+            }
+        } catch (error) {
+            console.error("Delete status error:", error);
+            alert(error.message || "Could not delete status");
+        }
+    };
+
+    // ==================================================
+    // STATUS OWNER
+    // ==================================================
+
+    const getStatusOwnerId = (status) =>
+        status.user?._id ||
+        status.user?.id ||
+        status.userId ||
+        status.user ||
+        status.owner?._id ||
+        status.owner ||
+        "";
+
+    const isMyStatus = (status) => {
+        const myId = user?._id || user?.id;
+
+        return Boolean(
+            myId &&
+            String(getStatusOwnerId(status)) === String(myId)
+        );
+    };
+
+    // ==================================================
+    // MAXIMUM 3 ACTIVE STATUSES
+    // ==================================================
+
+    const myActiveStatuses = songStatuses.filter(
+        (status) =>
+            isMyStatus(status) &&
+            (!status.expiresAt ||
+                new Date(status.expiresAt).getTime() > Date.now())
+    );
+
+    const canAddStatus = myActiveStatuses.length < 3;
+
+    const handleAddStatus = () => {
+        if (!isLoggedIn) {
+            navigate("/login");
+            return;
+        }
+
+        if (!canAddStatus) {
+            alert(
+                "You already have 3 active statuses. Delete an old status first."
+            );
+            return;
+        }
+
+        navigate("/song-status-upload");
+    };
+
     const [homeData, setHomeData] = useState({
         featured: [],
         trending: [],
@@ -2265,6 +2511,691 @@ function Home() {
                         "
                     />
                 </header>
+
+                {/* ==================================================
+                    PUBLIC SONG STATUSES
+                   ================================================== */}
+
+                <section className="mb-10">
+
+                    {/* HEADER */}
+
+                    <div className="mb-5 flex items-center justify-between gap-3">
+
+                        <div className="flex items-center gap-3">
+
+                            <div
+                                className="flex h-11 w-11 items-center justify-center rounded-2xl border shadow-lg"
+                                style={{
+                                    background: "var(--theme-soft)",
+                                    borderColor: "var(--theme-border)",
+                                    boxShadow: "0 0 25px var(--theme-glow)",
+                                }}
+                            >
+                                <Music2
+                                    size={21}
+                                    style={{ color: "var(--theme)" }}
+                                />
+                            </div>
+
+                            <div>
+                                <h2 className="text-lg font-black text-white sm:text-xl">
+                                    Song Status
+                                </h2>
+
+                                <p className="mt-1 text-xs text-zinc-500">
+                                    Share your favourite music · 24 hours
+                                </p>
+                            </div>
+
+                        </div>
+
+                        {/* ADD STATUS */}
+
+                        <button
+                            onClick={handleAddStatus}
+                            disabled={isLoggedIn && !canAddStatus}
+                            className="
+    flex shrink-0 items-center justify-center gap-2
+    rounded-xl border px-4 py-2.5
+    text-xs font-bold text-white
+    transition-all duration-300 ease-out
+    hover:scale-105 hover:brightness-110
+    active:scale-95
+    disabled:cursor-not-allowed
+    disabled:opacity-40
+    disabled:scale-100
+    disabled:brightness-75
+    disabled:hover:scale-100
+    disabled:hover:brightness-75
+"
+                            style={{
+                                borderColor: "var(--theme-border)",
+                                background: "var(--theme-soft)",
+                            }}
+                        >
+                            <CirclePlus size={16} />
+
+                            {!isLoggedIn
+                                ? "Add Status"
+                                : canAddStatus
+                                    ? `Add (${myActiveStatuses.length}/3)`
+                                    : "Limit Reached"}
+                        </button>
+
+                    </div>
+
+                    {/* STATUS LIMIT */}
+
+                    {isLoggedIn && (
+                        <div className="mb-4 flex items-center gap-2">
+
+                            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-800">
+                                <div
+                                    className="h-full rounded-full transition-all duration-500"
+                                    style={{
+                                        width: `${(myActiveStatuses.length / 3) * 100}%`,
+                                        backgroundColor: "var(--theme)",
+                                    }}
+                                />
+                            </div>
+
+                            <span className="text-[10px] font-semibold text-zinc-500">
+                                {myActiveStatuses.length}/3 active
+                            </span>
+
+                        </div>
+                    )}
+
+                    {/* LOADING */}
+
+                    {statusLoading ? (
+
+                        <div className="flex gap-3 overflow-hidden">
+
+                            {[1, 2, 3, 4].map((n) => (
+                                <div
+                                    key={n}
+                                    className="h-40 min-w-[130px] animate-pulse rounded-2xl border border-white/5 bg-zinc-900"
+                                />
+                            ))}
+
+                        </div>
+
+                    ) : songStatuses.length === 0 ? (
+
+                        /* EMPTY STATE */
+
+                        <div
+                            className="rounded-3xl border border-dashed px-5 py-9 text-center"
+                            style={{
+                                borderColor: "var(--theme-border)",
+                                background: "var(--theme-soft)",
+                            }}
+                        >
+
+                            <div
+                                className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border"
+                                style={{
+                                    borderColor: "var(--theme-border)",
+                                    background: "rgba(255,255,255,0.04)",
+                                }}
+                            >
+                                <Music2
+                                    size={25}
+                                    style={{ color: "var(--theme)" }}
+                                />
+                            </div>
+
+                            <h3 className="mt-4 text-sm font-bold text-white">
+                                No active song statuses
+                            </h3>
+
+                            <p className="mt-1 text-xs text-zinc-500">
+                                Be the first to share a 50-second music moment.
+                            </p>
+
+                        </div>
+
+                    ) : (
+
+                        /* STATUS CARDS */
+
+
+                                <div className="flex gap-3 overflow-x-auto pb-4 scrollbar-hide">
+
+                                    {songStatuses.map((status) => {
+                                        const ownerName =
+                                            status.username ||
+                                            status.user?.username ||
+                                            "Music Lover";
+
+                                        const note = status.note || "";
+
+                                        const avatar =
+                                            status.profilePicture ||
+                                            status.user?.profilePicture;
+
+                                        const owner = isMyStatus(status);
+
+                                        const remaining = status.expiresAt
+                                            ? Math.max(
+                                                0,
+                                                Math.ceil(
+                                                    (new Date(status.expiresAt).getTime() -
+                                                        Date.now()) / 3600000
+                                                )
+                                            )
+                                            : 24;
+
+                                        const isPlaying = playingStatusId === status._id;
+
+                                        const isLiked = (status.likes || []).some(
+                                            (like) =>
+                                                like._id === user?._id ||
+                                                like._id === user?.id
+                                        );
+
+                                        return (
+                                            <div
+                                                key={status._id}
+                                                className="
+    group relative flex h-[235px] w-[165px]
+    min-w-[165px] shrink-0 flex-col
+    overflow-hidden rounded-[26px]
+    border border-white/10
+    bg-gradient-to-b from-zinc-800 via-zinc-900 to-black
+    p-3 shadow-xl shadow-black/30
+    transition-all duration-300
+    hover:-translate-y-1 hover:border-white/25
+    hover:shadow-lg
+"
+                                            >
+                                                {/* BACKGROUND GLOW */}
+
+                                                <div
+                                                    className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full opacity-20 blur-3xl"
+                                                    style={{ background: "var(--theme)" }}
+                                                />
+
+                                                <div
+                                                    className="pointer-events-none absolute -bottom-10 -left-8 h-24 w-24 rounded-full opacity-10 blur-3xl"
+                                                    style={{ background: "var(--theme)" }}
+                                                />
+
+                                                {/* TOP ROW */}
+
+                                                <div className="relative z-10 flex items-center justify-between">
+
+                                                    {status.mood ? (
+                                                        <div className="
+                            flex max-w-[105px] items-center gap-1
+                            rounded-full border border-white/10
+                            bg-white/10 px-2 py-1
+                        ">
+                                                            <span className="text-xs">
+                                                                {status.moodEmoji || "😊"}
+                                                            </span>
+
+                                                            <span className="truncate text-[9px] font-semibold text-zinc-200">
+                                                                {status.mood}
+                                                            </span>
+                                                        </div>
+                                                    ) : (
+                                                        <span className="text-[9px] font-bold uppercase tracking-wider text-zinc-500">
+                                                            <Music2 size={11} className="inline mr-1" />
+                                                            Song Status
+                                                        </span>
+                                                    )}
+
+                                                    {owner && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => deleteSongStatus(status._id)}
+                                                            title="Delete status"
+                                                            className="
+                                flex h-7 w-7 items-center justify-center
+                                rounded-full bg-black/50 text-zinc-400
+                                transition hover:bg-red-500/20 hover:text-red-400
+                            "
+                                                        >
+                                                            <Trash2 size={13} />
+                                                        </button>
+                                                    )}
+                                                </div>
+
+                                                {/* NOTE */}
+
+                                                <div className="relative z-10 mt-2 flex min-h-[34px] items-center justify-center">
+                                                    {note.trim() ? (
+                                                        <p className="
+                            line-clamp-2 w-full break-words
+                            text-center text-[10px] font-medium
+                            leading-relaxed text-zinc-200
+                        ">
+                                                            "{note}"
+                                                        </p>
+                                                    ) : (
+                                                        <p className="text-[9px] text-zinc-600">
+                                                            Sharing music vibes 🎵
+                                                        </p>
+                                                    )}
+                                                </div>
+
+                                                {/* AVATAR */}
+
+                                                <div className="relative z-10 mt-2 flex flex-1 flex-col items-center justify-center">
+
+                                                    <div
+                                                        className="
+                            relative h-[68px] w-[68px] rounded-full
+                            p-[3px] transition-transform duration-300
+                            group-hover:scale-105
+                        "
+                                                        style={{
+                                                            background: "var(--theme)",
+                                                            boxShadow: "0 0 22px var(--theme-glow)",
+                                                        }}
+                                                    >
+                                                        <div className="h-full w-full overflow-hidden rounded-full border-[3px] border-zinc-950 bg-zinc-800">
+
+                                                            {avatar ? (
+                                                                <img
+                                                                    src={getImageUrl(avatar)}
+                                                                    alt={ownerName}
+                                                                    className="h-full w-full object-cover"
+                                                                />
+                                                            ) : (
+                                                                <div className="flex h-full w-full items-center justify-center">
+                                                                    <Music2 size={25} className="text-zinc-400" />
+                                                                </div>
+                                                            )}
+
+                                                        </div>
+                                                    </div>
+
+                                                    <p className="mt-2 w-full truncate text-center text-xs font-extrabold text-white">
+                                                        {ownerName}
+                                                    </p>
+
+                                                    {owner && (
+                                                        <span
+                                                            className="mt-1 rounded-full px-2 py-0.5 text-[8px] font-extrabold tracking-wider"
+                                                            style={{
+                                                                color: "var(--theme-light)",
+                                                                background: "var(--theme-soft)",
+                                                            }}
+                                                        >
+                                                            YOUR STATUS
+                                                        </span>
+                                                    )}
+                                                </div>
+
+                                                {/* BOTTOM ACTIONS */}
+
+                                                <div className="relative z-20 flex shrink-0 items-center justify-between">
+
+                                                    {/* LIKE */}
+
+                                                    <div className="flex items-center gap-1.5">
+
+                                                        <button
+                                                            type="button"
+                                                            disabled={likingStatusId === status._id}
+                                                            onClick={() => handleStatusLike(status._id)}
+                                                            className="
+                                flex h-8 items-center gap-1.5
+                                rounded-full border border-white/10
+                                bg-white/5 px-2.5 text-[10px]
+                                font-bold text-white transition
+                                hover:border-pink-400/30
+                                hover:bg-pink-500/10
+                                disabled:opacity-50
+                            "
+                                                        >
+                                                            <Heart
+                                                                size={14}
+                                                                fill={isLiked ? "#ec4899" : "none"}
+                                                                className={isLiked ? "text-pink-500" : "text-zinc-400"}
+                                                            />
+
+                                                            {(status.likes || []).length}
+                                                        </button>
+
+                                                        {(status.likes || []).length > 0 && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    setShowLikers(
+                                                                        showLikers === status._id
+                                                                            ? null
+                                                                            : status._id
+                                                                    )
+                                                                }
+                                                                className="flex items-center"
+                                                                title="See who liked"
+                                                            >
+                                                                {(status.likes || [])
+                                                                    .slice(0, 2)
+                                                                    .map((like) => (
+                                                                        <div
+                                                                            key={like._id}
+                                                                            className="
+                                                -ml-1.5 h-6 w-6
+                                                overflow-hidden rounded-full
+                                                border-2 border-zinc-900
+                                                bg-zinc-700 first:ml-0
+                                            "
+                                                                        >
+                                                                            {like.profilePicture ? (
+                                                                                <img
+                                                                                    src={getImageUrl(like.profilePicture)}
+                                                                                    alt={like.username}
+                                                                                    className="h-full w-full object-cover"
+                                                                                />
+                                                                            ) : (
+                                                                                <div className="flex h-full w-full items-center justify-center text-[9px] text-white">
+                                                                                    {like.username?.[0]?.toUpperCase() || "U"}
+                                                                                </div>
+                                                                            )}
+                                                                        </div>
+                                                                    ))}
+                                                            </button>
+                                                        )}
+
+                                                    </div>
+
+                                                    {/* PLAY */}
+
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => toggleStatusPlayback(status)}
+                                                        className="
+                            flex h-10 w-10 items-center justify-center
+                            rounded-full text-black shadow-lg
+                            transition duration-300
+                            hover:scale-110 active:scale-90
+                        "
+                                                        style={{
+                                                            backgroundColor: "var(--theme)",
+                                                            boxShadow: "0 0 18px var(--theme-glow)",
+                                                        }}
+                                                        title={isPlaying ? "Pause" : "Play status"}
+                                                    >
+                                                        {isPlaying ? (
+                                                            <Pause size={17} fill="currentColor" />
+                                                        ) : (
+                                                            <Play size={17} fill="currentColor" className="ml-0.5" />
+                                                        )}
+                                                    </button>
+
+                                                </div>
+
+                                                {/* LIKERS POPUP */}
+
+                                                {showLikers === status._id && (
+                                                    <div className="
+                        absolute inset-x-2 bottom-12 z-30
+                        rounded-xl border border-white/10
+                        bg-zinc-950/95 p-2 shadow-2xl backdrop-blur-xl
+                    ">
+                                                        <div className="mb-2 flex items-center justify-between">
+                                                            <span className="text-[10px] font-bold text-white">
+                                                                Liked by
+                                                            </span>
+
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setShowLikers(null)}
+                                                                className="text-xs text-zinc-400 hover:text-white"
+                                                            >
+                                                                ✕
+                                                            </button>
+                                                        </div>
+
+                                                        <div className="max-h-24 space-y-2 overflow-y-auto">
+                                                            {(status.likes || []).map((like) => (
+                                                                <div
+                                                                    key={like._id}
+                                                                    className="flex items-center gap-2"
+                                                                >
+                                                                    <div className="h-6 w-6 shrink-0 overflow-hidden rounded-full bg-zinc-800">
+                                                                        {like.profilePicture ? (
+                                                                            <img
+                                                                                src={getImageUrl(like.profilePicture)}
+                                                                                alt={like.username}
+                                                                                className="h-full w-full object-cover"
+                                                                            />
+                                                                        ) : (
+                                                                            <div className="flex h-full items-center justify-center text-[9px] text-white">
+                                                                                {like.username?.[0]?.toUpperCase() || "U"}
+                                                                            </div>
+                                                                        )}
+                                                                    </div>
+
+                                                                    <span className="truncate text-[10px] text-zinc-300">
+                                                                        {like.username || "Music Lover"}
+                                                                    </span>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {/* EXPIRY */}
+
+                                                <div className="relative z-10 mt-2 flex items-center justify-center gap-1 text-[9px] text-zinc-500">
+                                                    <Clock3 size={10} />
+                                                    Expires in {remaining}h
+                                                </div>
+
+                                                {/* AUDIO */}
+
+                                                <audio
+                                                    ref={(element) => {
+                                                        if (element) {
+                                                            statusAudioRefs.current[status._id] = element;
+                                                        }
+                                                    }}
+                                                    src={status.audioUrl}
+                                                    preload="none"
+                                                    onEnded={() => setPlayingStatusId(null)}
+                                                    onPause={() =>
+                                                        setPlayingStatusId((current) =>
+                                                            current === status._id ? null : current
+                                                        )
+                                                    }
+                                                />
+
+                                            </div>
+                                        );
+                                    })}
+
+                                </div>
+
+
+                    )}
+
+                </section>
+
+
+
+
+                <button
+                    onClick={() => navigate("/reel-upload")}
+                    className="   mb-5 rounded-xl bg-gradient-to-r from-purple-600 to-pink-500 px-5 py-3 font-bold text-white"
+                >
+                    + Upload Reel
+                </button>
+
+
+
+
+                <button
+                    onClick={() => navigate("/reel")}
+                    className="  mb-4 group relative w-full overflow-hidden rounded-2xl border border-pink-400/20 bg-gradient-to-br from-[#251044] via-[#54145f] to-[#a21caf] p-5 text-left shadow-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-pink-500/30 active:scale-[0.98]"
+                >
+                    {/* Background effects */}
+                    <div className="absolute -right-8 -top-10 h-36 w-36 rounded-full bg-pink-400/20 blur-3xl" />
+
+                    <div className="relative flex items-center gap-4">
+
+                        {/* Reel Icon */}
+                        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-3xl shadow-lg backdrop-blur-md transition-transform duration-300 group-hover:scale-110">
+                            🎬
+                        </div>
+
+                        {/* Text */}
+                        <div className="min-w-0 flex-1">
+                            <div className="mb-1 flex items-center gap-2">
+                                <h3 className="text-xl font-extrabold text-white">
+                                    Shorts Reel
+                                </h3>
+                                <span className="rounded-full bg-pink-400/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-pink-200">
+                                    New
+                                </span>
+                            </div>
+
+                            <p className="text-sm text-purple-100">
+                                Discover short songs. Swipe & enjoy!
+                            </p>
+
+                            <div className="mt-3 inline-flex items-center gap-2 text-xs font-bold text-white">
+                                Explore Reels
+                                <span className="transition-transform group-hover:translate-x-1">
+                                    →
+                                </span>
+                            </div>
+                        </div>
+
+                        {/* Play Icon */}
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-purple-700 shadow-lg">
+                            ▶
+                        </div>
+                    </div>
+                </button>
+
+
+              
+<button
+    onClick={() => navigate("/interact")}
+    className="group relative w-full overflow-hidden rounded-2xl border border-pink-400/30 bg-gradient-to-br from-pink-500/20 via-purple-600/20 to-indigo-600/20 p-5 text-left shadow-lg shadow-pink-500/10 transition-all duration-300 hover:-translate-y-1 hover:border-pink-400/60 hover:shadow-xl hover:shadow-pink-500/20 active:scale-[0.98]"
+>
+    {/* Background Glow */}
+    <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-pink-500/20 blur-3xl transition-all duration-500 group-hover:bg-pink-500/40" />
+
+    <div className="relative flex items-center gap-4">
+
+        {/* Icon */}
+        <div className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-pink-300/20 bg-gradient-to-br from-pink-500 to-purple-600 shadow-lg shadow-pink-500/30 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3">
+            <Heart
+                size={30}
+                fill="white"
+                className="text-white"
+            />
+
+            <span className="absolute -right-1 -top-1 flex h-5 w-5 animate-pulse items-center justify-center rounded-full bg-white text-[10px] font-black text-pink-600">
+                !
+            </span>
+        </div>
+
+
+                     
+
+        {/* Content */}
+        <div className="min-w-0 flex-1">
+            <div className="mb-1 flex items-center gap-2">
+                <h3 className="text-lg font-extrabold text-white">
+                    Interact
+                </h3>
+
+                <span className="rounded-full border border-pink-300/20 bg-pink-400/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-pink-200">
+                    Explore
+                </span>
+            </div>
+
+            <p className="text-xs leading-relaxed text-zinc-300">
+                Discover everyone's song status and connect through music ❤️
+            </p>
+
+            <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-extrabold text-purple-700 shadow-md transition-all duration-300 group-hover:gap-3">
+                Explore Now
+                <span className="text-sm">→</span>
+            </div>
+        </div>
+
+        {/* Arrow */}
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/10 text-white transition-all duration-300 group-hover:translate-x-1 group-hover:bg-pink-500">
+            →
+        </div>
+    </div>
+</button>
+
+
+
+                {/* ==================================================
+    MUSIC DICE PARTY
+   ================================================== */}
+
+                <button
+                    onClick={() => navigate("/music-dice-party")}
+                    className="
+        group relative mb-8 mt-5
+        w-full overflow-hidden rounded-3xl
+        border border-purple-500/30
+        bg-gradient-to-r from-purple-950 via-zinc-950 to-pink-950
+        p-5 text-left shadow-xl
+        transition duration-300
+        hover:scale-[1.01] hover:border-purple-400/60
+        active:scale-[0.98]
+    "
+                >
+                    <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-purple-500/20 blur-3xl" />
+
+                    <div className="relative z-10 flex items-center gap-4">
+
+                        <div className="
+            flex h-16 w-16 shrink-0
+            items-center justify-center
+            rounded-2xl border border-purple-400/30
+            bg-purple-500/20 text-4xl
+            shadow-lg
+        ">
+                            🎲
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                                <h2 className="text-lg font-black text-white sm:text-xl">
+                                    Music Dice Party
+                                </h2>
+
+                                <span className="
+                    rounded-full bg-green-500/15
+                    px-2 py-1 text-[9px]
+                    font-bold text-green-400
+                ">
+                                    LIVE GAME
+                                </span>
+                            </div>
+
+                            <p className="mt-1 text-xs text-zinc-400 sm:text-sm">
+                                Roll the dice, earn points and beat your friends!
+                            </p>
+
+                            <p className="mt-2 text-xs font-bold text-purple-300">
+                                Play Now →
+                            </p>
+                        </div>
+
+                        <ChevronRight
+                            size={24}
+                            className="shrink-0 text-purple-300 transition group-hover:translate-x-1"
+                        />
+                    </div>
+                </button>
+
+
 
                 {/* ==================================================
                     TOP FEATURED POSTERS
