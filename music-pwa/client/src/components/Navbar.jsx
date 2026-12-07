@@ -1,4 +1,4 @@
-
+﻿
 import { useEffect, useState } from "react";
 
 import {
@@ -24,13 +24,11 @@ import {
 import { Link, useLocation } from "react-router-dom";
 
 import { useAuth } from "../context/AuthContext";
-import { useMusicDice } from "../context/MusicDiceContext";
 
 function Navbar() {
     const location = useLocation();
 
     const { user, isLoggedIn } = useAuth();
-    const { room, leaveRoom } = useMusicDice();
 
     const isAdmin = isLoggedIn && user?.role === "admin";
 
@@ -194,13 +192,6 @@ function Navbar() {
         setShowTheme(false);
     }, [location.pathname]);
 
-    const handleLeaveRoom = async () => {
-        if (!room) return;
-
-        await leaveRoom();
-        setShowMobileMenu(false);
-    };
-
     const renderThemePicker = () => (
         <div className="relative">
             <button
@@ -260,25 +251,6 @@ function Navbar() {
             )}
         </div>
     );
-
-    const renderDesktopLeaveRoom = () => {
-        if (!room) return null;
-
-        return (
-            <button
-                onClick={handleLeaveRoom}
-                className="
-                    flex items-center gap-2 rounded-xl
-                    border border-red-500/30 bg-red-500/10
-                    px-3 py-2.5 text-sm font-semibold
-                    text-red-400 transition hover:bg-red-500/20
-                "
-            >
-                <LogOut size={17} />
-                Leave Room
-            </button>
-        );
-    };
 
     const menuLinkClass = (path) => `
         flex items-center gap-3 rounded-xl px-3 py-3
@@ -366,7 +338,6 @@ function Navbar() {
                     {/* DESKTOP RIGHT */}
 
                     <div className="flex items-center gap-2">
-                        {renderDesktopLeaveRoom()}
                         {renderThemePicker()}
 
                         {isAdmin && (
@@ -596,23 +567,6 @@ function Navbar() {
                             </Link>
                         )}
 
-                        {/* LEAVE ROOM */}
-
-                        {room && (
-                            <button
-                                onClick={handleLeaveRoom}
-                                className="
-                                    flex w-full items-center gap-3
-                                    rounded-xl px-3 py-3 text-sm
-                                    font-semibold text-red-400
-                                    transition hover:bg-red-500/10
-                                "
-                            >
-                                <LogOut size={19} />
-                                Leave Music Dice Room
-                            </button>
-                        )}
-
                         {/* THEME SELECTOR */}
 
                         <div className="
@@ -793,3 +747,4 @@ function Navbar() {
 }
 
 export default Navbar;
+
