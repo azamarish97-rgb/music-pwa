@@ -192,24 +192,27 @@ router.get("/album/:albumName", async (req, res) => {
 
 router.get("/artist/:artistName", async (req, res) => {
     try {
+        const artistName = req.params.artistName;
+
         const songs = await Song.find({
             artist: {
-                $regex: `^${req.params.artistName}$`,
+                $regex: `^${artistName}$`,
                 $options: "i",
             },
         })
             .populate("uploadedBy", "username profilePicture")
             .sort({ createdAt: -1 });
 
-        return res.json(songs);
+        res.json(songs);
     } catch (error) {
-        console.error("Artist songs error:", error);
+        console.error("Get artist songs error:", error);
 
-        return res.status(500).json({
+        res.status(500).json({
             message: "Failed to fetch artist songs",
         });
     }
 });
+
 
 // ======================================================
 // GET SONGS BY GENRE

@@ -8,10 +8,12 @@ import {
 import { AuthProvider } from "./context/AuthContext";
 import { MusicProvider } from "./context/MusicContext";
 import { MusicDiceProvider } from "./context/MusicDiceContext";
+import ReelUpload from "./pages/ReelUpload";
 
 import Navbar from "./components/Navbar";
 import MusicPlayer from "./components/MusicPlayer";
 import ProtectedRoute from "./components/ProtectedRoute";
+import Reel from "./pages/Reel";
 
 import Home from "./pages/Home";
 import Search from "./pages/Search";
@@ -102,6 +104,9 @@ function App() {
                     path="/forgot-password"
                     element={<ForgotPassword />}
                   />
+
+                  <Route path="/reel" element={<Reel />} />
+                  <Route path="/reel-upload" element={<ReelUpload />} />
 
                   <Route
                     path="/reset-password/:token"

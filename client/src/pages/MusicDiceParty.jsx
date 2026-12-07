@@ -57,6 +57,11 @@ function MusicDiceParty() {
     const [announcementQueue, setAnnouncementQueue] = useState([]);
     const [currentAnnouncement, setCurrentAnnouncement] = useState(null);
 
+    const [keyboardOffset, setKeyboardOffset] = useState(0);
+    const [chatInputFocused, setChatInputFocused] = useState(false);
+
+    const chatMessagesRef = useRef(null);
+
     const announcedPlacementsRef = useRef(new Set());
 
     const partyAudioRef = useRef(null);
@@ -87,6 +92,46 @@ function MusicDiceParty() {
         );
 
     const gameFinished = Boolean(room?.gameFinished);
+
+
+
+    // MOBILE KEYBOARD POSITION FIX
+    useEffect(() => {
+        const viewport = window.visualViewport;
+
+        if (!viewport) return;
+
+        const updateKeyboardPosition = () => {
+            if (!chatInputFocused) {
+                setKeyboardOffset(0);
+                return;
+            }
+
+            const keyboardHeight = Math.max(
+                0,
+                window.innerHeight -
+                viewport.height -
+                viewport.offsetTop
+            );
+
+            setKeyboardOffset(keyboardHeight);
+        };
+
+        updateKeyboardPosition();
+
+        viewport.addEventListener("resize", updateKeyboardPosition);
+        viewport.addEventListener("scroll", updateKeyboardPosition);
+
+        window.addEventListener("resize", updateKeyboardPosition);
+
+        return () => {
+            viewport.removeEventListener("resize", updateKeyboardPosition);
+            viewport.removeEventListener("scroll", updateKeyboardPosition);
+
+            window.removeEventListener("resize", updateKeyboardPosition);
+        };
+    }, [chatInputFocused]);
+
 
     // RESET ANNOUNCEMENTS WHEN ROOM CHANGES
     useEffect(() => {
@@ -260,11 +305,15 @@ function MusicDiceParty() {
         return () => clearTimeout(timeout);
     }, [lastRoll]);
 
-    // AUTO SCROLL CHAT
+    // AUTO SCROLL ONLY CHAT MESSAGES
     useEffect(() => {
-        chatEndRef.current?.scrollIntoView({
+        const chatBox = chatMessagesRef.current;
+
+        if (!chatBox) return;
+
+        chatBox.scrollTo({
+            top: chatBox.scrollHeight,
             behavior: "smooth",
-            block: "end",
         });
     }, [messages]);
 
@@ -726,6 +775,7 @@ function MusicDiceParty() {
         <div className="flex flex-col overflow-hidden rounded-3xl border border-purple-400/20 bg-[#130d22] shadow-2xl shadow-purple-950/30">
 
             <div
+                ref={chatMessagesRef}
                 className={`flex flex-col gap-3 overflow-y-auto overscroll-contain px-3 py-4 sm:px-4 ${mobile ? "h-32" : "h-80"
                     }`}
             >
@@ -781,7 +831,7 @@ function MusicDiceParty() {
                     );
                 })}
 
-                <div ref={chatEndRef} />
+             
             </div>
 
             <form
@@ -791,11 +841,12 @@ function MusicDiceParty() {
                 <input
                     value={chatText}
                     onChange={(event) => setChatText(event.target.value)}
+                    onFocus={() => setChatInputFocused(true)}
+                    onBlur={() => setChatInputFocused(false)}
                     maxLength={200}
                     placeholder="Type something fun..."
                     className="min-w-0 flex-1 rounded-2xl border border-white/10 bg-[#211830] px-4 py-3 text-base text-white outline-none transition placeholder:text-gray-500 focus:border-purple-400/60 focus:ring-2 focus:ring-purple-500/10"
                 />
-
                 <button
                     type="button"
                     onClick={handleRoll}
@@ -1749,7 +1800,13 @@ function MusicDiceParty() {
                         </div>
 
                         {/* MOBILE CHAT */}
-                        <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-purple-400/30 bg-[#10091d]/95 p-2 pb-16 shadow-[0_-10px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl lg:hidden">
+                        <div
+                            className="fixed left-0 right-0 z-50 border-t border-purple-400/30 bg-[#10091d]/95 p-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl lg:hidden"
+                            style={{
+                                bottom: `${keyboardOffset}px`,
+                                transition: "bottom 0.15s ease-out",
+                            }}
+                        >
                             <div className="mx-auto max-w-3xl">
                                 {renderChat(true)}
                             </div>
