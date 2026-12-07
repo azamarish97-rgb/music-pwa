@@ -25,6 +25,8 @@ const execFileAsync = promisify(execFile);
 const MAX_AUDIO_SIZE = 100 * 1024 * 1024;
 const MAX_STATUSES = 3;
 const STATUS_DURATION = 24 * 60 * 60 * 1000;
+const CLIP_LENGTH = 50;
+const MAX_START_TIME = 24 * 60 * 60;
 
 // ===============================
 // AVAILABLE MOODS
@@ -173,9 +175,7 @@ const downloadSongAudio = (audioUrl) => {
             parsedUrl.hostname !== "res.cloudinary.com"
         ) {
             return reject(
-                new Error(
-                    "Song audio must be hosted on Cloudinary"
-                )
+                new Error("Song audio must be hosted on Cloudinary")
             );
         }
 
@@ -187,9 +187,7 @@ const downloadSongAudio = (audioUrl) => {
                     response.resume();
 
                     return reject(
-                        new Error(
-                            "Unable to download selected song"
-                        )
+                        new Error("Unable to download selected song")
                     );
                 }
 
@@ -213,9 +211,7 @@ const downloadSongAudio = (audioUrl) => {
 
                     if (totalSize > MAX_AUDIO_SIZE) {
                         response.destroy(
-                            new Error(
-                                "Song audio exceeds 100 MB"
-                            )
+                            new Error("Song audio exceeds 100 MB")
                         );
                         return;
                     }
@@ -248,10 +244,10 @@ const downloadSongAudio = (audioUrl) => {
 };
 
 // ===============================
-// TRIM FIRST 50 SECONDS
+// TRIM SELECTED 50 SECONDS
 // ===============================
 
-const trimAudio = async (buffer) => {
+const trimAudio = async (buffer, startTime) => {
     if (!ffmpegPath) {
         throw new Error("FFmpeg is not available");
     }
@@ -260,7 +256,7 @@ const trimAudio = async (buffer) => {
 
     const inputPath = path.join(
         os.tmpdir(),
-        `${id}-input`
+        `${id}-input.mp3`
     );
 
     const outputPath = path.join(
@@ -269,17 +265,15 @@ const trimAudio = async (buffer) => {
     );
 
     try {
-        await fs.promises.writeFile(
-            inputPath,
-            buffer
-        );
+        await fs.promises.writeFile(inputPath, buffer);
 
         await execFileAsync(
             ffmpegPath,
             [
                 "-y",
                 "-i", inputPath,
-                "-t", "50",
+                "-ss", String(startTime),
+                "-t", String(CLIP_LENGTH),
                 "-vn",
                 "-c:a", "libmp3lame",
                 "-b:a", "192k",
@@ -291,14 +285,18 @@ const trimAudio = async (buffer) => {
             }
         );
 
-        const outputBuffer =
-            await fs.promises.readFile(outputPath);
+        const outputBuffer = await fs.promises.readFile(
+            outputPath
+        );
 
         if (!outputBuffer.length) {
-            throw new Error("Audio trimming failed");
+            throw new Error(
+                "Unable to trim audio at the selected position"
+            );
         }
 
         return outputBuffer;
+
     } finally {
         await fs.promises.unlink(inputPath).catch(() => { });
         await fs.promises.unlink(outputPath).catch(() => { });
@@ -365,9 +363,7 @@ const cleanExpiredStatuses = async () => {
         });
 
         for (const status of expiredStatuses) {
-            await deleteCloudinaryAudio(
-                status.publicId
-            );
+            await deleteCloudinaryAudio(status.publicId);
 
             await SongStatus.deleteOne({
                 _id: status._id,
@@ -481,8 +477,26 @@ router.post(
                 songId,
                 mood,
                 moodEmoji,
+                startTime,
             } = req.body;
 
+            // Validate selected starting time
+            const selectedStartTime = Number(startTime);
+
+            if (
+                startTime === undefined ||
+                startTime === null ||
+                startTime === "" ||
+                !Number.isFinite(selectedStartTime) ||
+                selectedStartTime < 0 ||
+                selectedStartTime > MAX_START_TIME
+            ) {
+                return res.status(400).json({
+                    message: "Invalid audio starting time",
+                });
+            }
+
+            // Validate song ID
             if (
                 !songId ||
                 !mongoose.Types.ObjectId.isValid(songId)
@@ -493,9 +507,7 @@ router.post(
             }
 
             // Validate note
-            const noteResult = validateNote(
-                req.body.note
-            );
+            const noteResult = validateNote(req.body.note);
 
             if (!noteResult.valid) {
                 return res.status(400).json({
@@ -564,9 +576,10 @@ router.post(
                 song.audioUrl
             );
 
-            // Trim first 50 seconds
+            // Trim from selected starting point
             const trimmedAudio = await trimAudio(
-                originalAudio
+                originalAudio,
+                selectedStartTime
             );
 
             // Upload trimmed audio
@@ -576,15 +589,27 @@ router.post(
 
             uploadedPublicId = cloudResult.public_id;
 
+            // Verify uploaded clip duration
+            const uploadedDuration = Number(
+                cloudResult.duration
+            );
+
+            if (
+                !Number.isFinite(uploadedDuration) ||
+                uploadedDuration < 49
+            ) {
+                throw new Error(
+                    "Selected portion does not contain 50 seconds. Please choose another starting point."
+                );
+            }
+
             // Check limit again before saving
             const latestCount = await getActiveStatusCount(
                 user._id
             );
 
             if (latestCount >= MAX_STATUSES) {
-                await deleteCloudinaryAudio(
-                    uploadedPublicId
-                );
+                await deleteCloudinaryAudio(uploadedPublicId);
 
                 uploadedPublicId = null;
 
@@ -622,8 +647,8 @@ router.post(
                 publicId: cloudResult.public_id,
 
                 duration: Math.min(
-                    Number(cloudResult.duration) || 50,
-                    50
+                    uploadedDuration,
+                    CLIP_LENGTH
                 ),
 
                 likes: [],
@@ -648,11 +673,10 @@ router.post(
                 ),
                 limit: MAX_STATUSES,
             });
+
         } catch (error) {
             if (uploadedPublicId) {
-                await deleteCloudinaryAudio(
-                    uploadedPublicId
-                );
+                await deleteCloudinaryAudio(uploadedPublicId);
             }
 
             console.error(
@@ -744,6 +768,7 @@ router.post(
                 likes: updatedStatus.likes,
                 totalLikes: updatedStatus.likes.length,
             });
+
         } catch (error) {
             console.error(
                 "Status like error:",
@@ -797,9 +822,7 @@ router.delete(
                 });
             }
 
-            await deleteCloudinaryAudio(
-                status.publicId
-            );
+            await deleteCloudinaryAudio(status.publicId);
 
             await SongStatus.deleteOne({
                 _id: status._id,
@@ -819,6 +842,7 @@ router.delete(
                 ),
                 limit: MAX_STATUSES,
             });
+
         } catch (error) {
             console.error(
                 "Status delete error:",
