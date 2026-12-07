@@ -3,7 +3,10 @@ const MAX_PLAYERS = 10;
 const WINNING_SCORE = 100;
 const CHAT_DURATION = 60 * 1000;
 const REACTION_DURATION = 3000;
-const TURN_DURATION = 10 * 1000;
+
+const DEFAULT_TURN_DURATION = 10;
+const MIN_TURN_DURATION = 1;
+const MAX_TURN_DURATION = 3600;
 
 const rooms = new Map();
 
@@ -81,10 +84,16 @@ function publicRoom(room) {
     return {
         roomId: room.roomId,
         hostId: room.hostId,
+
         gameStarted: room.gameStarted,
         gameFinished: room.gameFinished,
+
         currentTurn: room.currentTurn,
+
         turnEndsAt: room.turnEndsAt || null,
+        turnDurationSeconds:
+            room.turnDurationSeconds || DEFAULT_TURN_DURATION,
+
         winner: room.winner,
         placements: room.placements,
 
@@ -111,8 +120,10 @@ function transferHost(room) {
     }
 }
 
-// START 10 SECOND TURN TIMER
-function startTurnTimer(io, room) {
+// START TURN TIMER
+// durationOverrideMs is used when preserving remaining time
+// after a non-current player leaves.
+function startTurnTimer(io, room, durationOverrideMs = null) {
     clearTurnTimer(room);
 
     if (!room.gameStarted || room.gameFinished) return;
@@ -123,9 +134,12 @@ function startTurnTimer(io, room) {
 
     const token = room.turnToken;
 
-    room.turnEndsAt = Date.now() + TURN_DURATION;
+    const duration = durationOverrideMs !== null
+        ? Math.max(0, durationOverrideMs)
+        : (room.turnDurationSeconds || DEFAULT_TURN_DURATION) * 1000;
 
-    // Broadcast timer deadline
+    room.turnEndsAt = Date.now() + duration;
+
     emitRoom(io, room);
 
     room.turnTimer = setTimeout(() => {
@@ -181,7 +195,7 @@ function startTurnTimer(io, room) {
 
         emitRoom(io, room);
 
-    }, TURN_DURATION);
+    }, duration);
 }
 
 // REMOVE PLAYER
@@ -197,7 +211,11 @@ function removePlayerById(io, room, userId) {
     const oldTurn = room.currentTurn;
     const removedCurrentPlayer = removedIndex === oldTurn;
 
-    // Invalidate the existing timer before changing turn indexes
+    // Preserve remaining time if another player leaves.
+    const remainingTime = room.turnEndsAt
+        ? Math.max(0, room.turnEndsAt - Date.now())
+        : null;
+
     clearTurnTimer(room);
 
     room.players.splice(removedIndex, 1);
@@ -217,10 +235,6 @@ function removePlayerById(io, room, userId) {
         nextStart--;
     }
 
-    if (removedIndex > oldTurn) {
-        nextStart = oldTurn;
-    }
-
     room.currentTurn = room.gameStarted
         ? findNextActiveTurn(room, nextStart)
         : 0;
@@ -229,11 +243,18 @@ function removePlayerById(io, room, userId) {
 
     if (room.gameFinished) {
         clearTurnTimer(room);
-    } else if (room.gameStarted && removedCurrentPlayer) {
-        startTurnTimer(io, room);
     } else if (room.gameStarted) {
-        // Preserve the current player's remaining turn time
-        startTurnTimer(io, room);
+        if (removedCurrentPlayer) {
+            startTurnTimer(io, room);
+        } else {
+            startTurnTimer(
+                io,
+                room,
+                remainingTime !== null
+                    ? remainingTime
+                    : undefined
+            );
+        }
     }
 
     emitRoom(io, room);
@@ -313,9 +334,13 @@ function setupMusicDiceSocket(io) {
                     gameStarted: false,
                     gameFinished: false,
                     currentTurn: 0,
+
                     winner: null,
                     placements: [],
                     music: null,
+
+                    // SAVED ROOM TIMER SETTING
+                    turnDurationSeconds: DEFAULT_TURN_DURATION,
 
                     turnTimer: null,
                     turnEndsAt: null,
@@ -464,6 +489,132 @@ function setupMusicDiceSocket(io) {
             callback?.({ success: true });
         });
 
+        // HOST KICK PLAYER
+        socket.on("room:kick", (data, callback) => {
+            const room = getPlayerRoom(
+                socket.user.userId,
+                io
+            );
+
+            if (!room) {
+                return callback?.({
+                    success: false,
+                    message: "Room not found",
+                });
+            }
+
+            if (
+                String(room.hostId) !==
+                String(socket.user.userId)
+            ) {
+                return callback?.({
+                    success: false,
+                    message: "Only host can remove players",
+                });
+            }
+
+            const targetUserId = data?.userId;
+
+            if (!targetUserId) {
+                return callback?.({
+                    success: false,
+                    message: "Player ID is required",
+                });
+            }
+
+            if (
+                String(targetUserId) ===
+                String(socket.user.userId)
+            ) {
+                return callback?.({
+                    success: false,
+                    message: "Host cannot kick themselves",
+                });
+            }
+
+            const player = findPlayer(room, targetUserId);
+
+            if (!player) {
+                return callback?.({
+                    success: false,
+                    message: "Player not found",
+                });
+            }
+
+            const targetSocket = io.sockets.sockets.get(
+                player.socketId
+            );
+
+            if (targetSocket) {
+                targetSocket.emit("room:kicked", {
+                    message: "You have been removed from the room",
+                });
+
+                targetSocket.leave(room.roomId);
+            }
+
+            removePlayerById(io, room, targetUserId);
+
+            callback?.({
+                success: true,
+                message: "Player removed successfully",
+            });
+        });
+
+        // HOST SET TURN TIMER
+        socket.on("game:set-turn-duration", (data, callback) => {
+            const room = getPlayerRoom(
+                socket.user.userId,
+                io
+            );
+
+            if (!room) {
+                return callback?.({
+                    success: false,
+                    message: "Room not found",
+                });
+            }
+
+            if (
+                String(room.hostId) !==
+                String(socket.user.userId)
+            ) {
+                return callback?.({
+                    success: false,
+                    message: "Only host can change timer",
+                });
+            }
+
+            const seconds = Number(data?.seconds);
+
+            if (
+                !Number.isInteger(seconds) ||
+                seconds < MIN_TURN_DURATION ||
+                seconds > MAX_TURN_DURATION
+            ) {
+                return callback?.({
+                    success: false,
+                    message: "Timer must be between 1 and 3600 seconds",
+                });
+            }
+
+            // SAVE TIMER IN ROOM
+            room.turnDurationSeconds = seconds;
+
+            // Restart current turn with the newly selected duration.
+            if (room.gameStarted && !room.gameFinished) {
+                startTurnTimer(io, room);
+            }
+
+            emitRoom(io, room);
+
+            callback?.({
+                success: true,
+                message: `Timer set to ${seconds} seconds`,
+                room: publicRoom(room),
+            });
+        });
+
         // START / RESTART GAME
         socket.on("game:start", callback => {
             const room = getPlayerRoom(
@@ -515,6 +666,7 @@ function setupMusicDiceSocket(io) {
             room.currentTurn = 0;
             room.winner = null;
 
+            // Uses the saved room timer setting.
             startTurnTimer(io, room);
 
             emitRoom(io, room);
@@ -559,7 +711,7 @@ function setupMusicDiceSocket(io) {
                 });
             }
 
-            // Cancel current timer before processing roll
+            // CANCEL CURRENT TIMER
             clearTurnTimer(room);
 
             const value = rollDiceValue();
@@ -596,7 +748,6 @@ function setupMusicDiceSocket(io) {
 
                 result.placement = position;
 
-                // First place remains the winner
                 if (position === 1) {
                     room.winner = currentPlayer.userId;
                 }
